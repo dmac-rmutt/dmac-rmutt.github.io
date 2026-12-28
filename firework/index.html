@@ -108,9 +108,33 @@ function wrap(s) {
   for (const x of a) { const c = out.at(-1); if (!c) out[out.length - 1] = x; else if ((c + " " + x).length <= lim || out.length === n) out[out.length - 1] += " " + x; else out.push(x); }
   return out.join("\n");
 }
-// คำในลิงก์: #p- ตามด้วยรหัสตัวอักษรฐานสิบหก ตัวละ 4 หลัก
-const enc = s => "#p-" + [...Array(s.length).keys()].map(i => s.charCodeAt(i).toString(16).padStart(4, "0")).join("");
-const dec = h => /^#p-([0-9a-f]{4}){1,24}$/.test(h) ? h.slice(3).match(/.{4}/g).map(x => String.fromCharCode(parseInt(x, 16))).join("").trim() : "";
+// คำในลิงก์ ทำให้สั้นที่สุด
+// อังกฤษกับตัวเลข: ใส่ตรง ๆ เช่น #Happy-New-Year
+// ภาษาไทยและอื่น ๆ: #_ ตามด้วยรหัสย่อ (ไทย 1 ตัวอักษรใช้ราว 1.3 ตัว)
+// ลิงก์แบบเก่า #p- ที่เคยส่งไปแล้วยังเปิดได้
+const OLD = /^#p-([0-9a-f]{4}){1,24}$/, ABC = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function enc(s) {
+  const plain = "#" + s.replace(/ /g, "-");
+  if (/^[A-Za-z0-9]+( [A-Za-z0-9]+)*$/.test(s) && !OLD.test(plain)) return plain;
+  let n = 0n, out = "";
+  const put = b => n = n * 256n + BigInt(b);
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 32 && c < 128) put(c); else if (c >= 0xE00 && c < 0xE80) put(c - 0xE00 + 128); else { put(1); put(c >> 8); put(c & 255); }
+  }
+  for (; n > 0n; n /= 62n) out = ABC[Number(n % 62n)] + out;
+  return "#_" + out;
+}
+function dec(h) {
+  if (OLD.test(h)) return h.slice(3).match(/.{4}/g).map(x => String.fromCharCode(parseInt(x, 16))).join("").trim();
+  if (/^#[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(h) && h.length <= 25) return h.slice(1).replace(/-/g, " ");
+  if (!/^#_[0-9A-Za-z]{1,100}$/.test(h)) return "";
+  let n = 0n, b = [], out = "";
+  for (const c of h.slice(2)) n = n * 62n + BigInt(ABC.indexOf(c));
+  for (; n > 0n; n /= 256n) b.unshift(Number(n % 256n));
+  for (let i = 0; i < b.length; i++) out += b[i] === 1 ? String.fromCharCode(((b[++i] || 0) << 8) + (b[++i] || 0)) : String.fromCharCode(b[i] < 128 ? b[i] : b[i] - 128 + 0xE00);
+  return out.slice(0, 24).trim();
+}
 
 function makeShape() {
   const lines = wrap(word).split("\n"), pg = createGraphics(400, 200); shape = [];
