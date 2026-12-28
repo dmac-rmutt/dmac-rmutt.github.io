@@ -27,9 +27,15 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float caus(vec2 p){p*=.9;vec2 i=p;float c=0.,t=uT*.55;for(int n=0;n<3;n++){float k=t*(1.-.3*float(n));i=p+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x));c+=1./length(vec2(p.x/(sin(i.x+k)+1.3),p.y/(cos(i.y+k)+1.3))+3.);}c/=3.;return pow(clamp(1.55-abs(c*5.-1.),0.,1.6),6.);}
 `;
 // caustic แบบเซลล์: ใช้ระยะขอบของจุดที่ลอยไปมา ได้ลายตาข่ายแสง
-const CAU=`vec2 h2(vec2 p){return vec2(hash(p),hash(p+17.3));}
-float web(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=h2(i+g);o=.5+.42*sin(uT*.7+6.28*o);float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return smoothstep(.16,.0,b-a);}
-float light(vec3 w){vec2 q=w.xz+w.y*vec2(.4,-.55);q+=.18*vec2(sin(q.y*1.7+uT*.5),cos(q.x*1.9-uT*.4));return web(q*.95)*.65+web(q*1.7+4.)*.35;}
+const WEB=`float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec2 h2(vec2 p){p=mod(p,8.);return vec2(hash(p),hash(p+17.3));}
+float web(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=h2(i+g);o=.5+.42*sin(uT*.7+6.28*o);float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return smoothstep(.16,.0,b-a);}`;
+// วาดลายแสงลงภาพเล็กที่ต่อกันได้ทุกด้านครั้งเดียวต่อเฟรม แล้วให้ทุกผิวหยิบไปใช้ (เบากว่าคำนวณใหม่ทุกจุด)
+const cauT=new T.WebGLRenderTarget(512,512,{depthBuffer:false,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});U.uCau={value:cauT.texture};
+const cauS=new T.Scene(),cauC=new T.OrthographicCamera(-1,1,1,-1,0,1);{const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{uT:U.uT},depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv*8.;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform float uT;varying vec2 q;'+WEB+'void main(){gl_FragColor=vec4(vec3(web(q)),1.);}'}));m.frustumCulled=false;cauS.add(m)}
+function draw3(){R.setRenderTarget(cauT);R.render(cauS,cauC);R.setRenderTarget(null);R.render(S,cam)}
+const CAU=`uniform sampler2D uCau;
+float light(vec3 w){vec2 q=w.xz+w.y*vec2(.4,-.55);q+=.18*vec2(sin(q.y*1.7+uT*.5),cos(q.x*1.9-uT*.4));return texture2D(uCau,q*.11875).r*.65+texture2D(uCau,q*.2125+.5).r*.35;}
 `;
 const SPILL=`uniform vec4 uGL[12];uniform vec3 uGC[12];vec3 spill(vec3 p,vec3 n){vec3 c=vec3(0.);for(int i=0;i<12;i++){vec3 d=uGL[i].xyz-p;float q=dot(d,d),r=uGL[i].w;c+=uGC[i]*(.35+.65*max(0.,dot(n,d)*inversesqrt(q+.01)))/(1.+q*r)*smoothstep(9.,2.,q);}return c;}`;
 function mat(o={}){
@@ -46,8 +52,8 @@ function mat(o={}){
      .replace('#include <opaque_fragment>',`
       vec3 vd=normalize(cameraPosition-vW);float fr=pow(1.-clamp(dot(normalize(vNw),vd),0.,1.),2.2);
       outgoingLight+=diffuseColor.rgb*fr*.55*${(o.rim??.55).toFixed(2)}*mix(vec3(1.,.97,.9),vec3(.35,.6,1.),uNight);
-      outgoingLight+=diffuseColor.rgb*light(vW)*smoothstep(-.1,.8,normalize(vNw).y)*mix(.42,.34,uNight)*mix(vec3(1.,.98,.86),vec3(.25,.65,1.),uNight);
-      outgoingLight+=glowC*glow*uNight*${o.own?'(1.+1.1*fr)':'1.5'};
+      outgoingLight+=diffuseColor.rgb*light(vW)*smoothstep(-.1,.8,normalize(vNw).y)*mix(.42,.22,uNight)*mix(vec3(1.,.98,.86),vec3(.25,.65,1.),uNight);
+      outgoingLight+=glowC*glow*uNight*${o.own?'(1.+1.1*fr)':'.55'};
       ${o.own?'':`outgoingLight+=(diffuseColor.rgb*.9+.06)*${o.px?'spill(vW,normalize(vNw))':'vG'}*uNight;`}
       #include <opaque_fragment>`)};
   m.customProgramCacheKey=()=>o.key||JSON.stringify([o.v,o.f,o.vp,o.fp,o.fn,o.rim,o.own,o.px]);
@@ -92,13 +98,13 @@ const tailF=(z,h,l,w=.075)=>d=>{const s=(1-d[2])/2,y=d[1];return[d[0]*w,y*(.35+1
 
 /* ---------- ชนิดปลา ---------- */
 const KIND={
- clown:{th:'ปลาการ์ตูน',id:0,W:.43,H:.47,L:.60,sz:.74,az:50,cols:[['#ff7a2f','#ff8f3d'],['#ff5f86','#ff86a3'],['#7a56d6','#ff9d4a'],['#3b3350','#ffb04d'],['#ffc23b','#ff9a2e']],n:3},
- puff:{th:'ปลาปักเป้า',id:1,W:.56,H:.54,L:.59,sz:.80,az:42,cols:[['#4fbfae','#ffd25a'],['#f2b84b','#ff8f5a'],['#8f7be8','#ffc1dc'],['#ff9db5','#ffe08a'],['#74b8f2','#fff0b8']],n:2},
- butter:{th:'ปลาผีเสื้อ',id:2,W:.29,H:.62,L:.52,sz:.74,az:60,cols:[['#ffd23c','#ffb52e'],['#ff9cc2','#ff6f9f'],['#8fe0c8','#38b79b'],['#bda7ff','#7f61e0'],['#ffb27d','#ff7d4d']],n:3},
- tang:{th:'ปลาแทงค์ม่วง',id:3,W:.31,H:.52,L:.63,sz:.78,az:58,cols:[['#6a4bd0','#ffc52e'],['#2f6fe0','#ffd84a'],['#e0559a','#ffc9dd'],['#1fa59a','#ff9a4d'],['#40366e','#8ff0d2']],n:2},
- mini:{th:'ฝูงปลาจิ๋ว',id:4,W:.33,H:.38,L:.56,sz:.40,az:55,cols:[['#ff7fa8','#ffc3d4'],['#6fe3c4','#c9ffe9'],['#ffc857','#fff0b0'],['#8ea2ff','#d5dcff'],['#ff8a5c','#ffd0b0']],n:9},
+ clown:{th:'ปลาการ์ตูน',id:0,W:.43,H:.47,L:.60,sz:.74,az:50,cols:[['#ff7a2f','#ff8f3d'],['#ff5f86','#ff86a3'],['#7a56d6','#ff9d4a'],['#3b3350','#ffb04d'],['#ffc23b','#ff9a2e']],n:2},
+ puff:{th:'ปลาปักเป้า',id:1,W:.56,H:.54,L:.59,sz:.80,az:42,cols:[['#4fbfae','#ffd25a'],['#f2b84b','#ff8f5a'],['#8f7be8','#ffc1dc'],['#ff9db5','#ffe08a'],['#74b8f2','#fff0b8']],n:1},
+ butter:{th:'ปลาผีเสื้อ',id:2,W:.29,H:.62,L:.52,sz:.74,az:60,cols:[['#ffd23c','#ffb52e'],['#ff9cc2','#ff6f9f'],['#8fe0c8','#38b79b'],['#bda7ff','#7f61e0'],['#ffb27d','#ff7d4d']],n:2},
+ tang:{th:'ปลาแทงค์ม่วง',id:3,W:.31,H:.52,L:.63,sz:.78,az:58,cols:[['#6a4bd0','#ffc52e'],['#2f6fe0','#ffd84a'],['#e0559a','#ffc9dd'],['#1fa59a','#ff9a4d'],['#40366e','#8ff0d2']],n:1},
+ mini:{th:'ฝูงปลาจิ๋ว',id:4,W:.33,H:.38,L:.56,sz:.40,az:55,cols:[['#ff7fa8','#ffc3d4'],['#6fe3c4','#c9ffe9'],['#ffc857','#fff0b0'],['#8ea2ff','#d5dcff'],['#ff8a5c','#ffd0b0']],n:6},
  octo:{th:'หมึกน้อย',id:5,W:.46,H:.47,L:.44,sz:.8,az:32,cols:[['#ff8b6a','#ffd2b8'],['#b08cff','#e6d8ff'],['#ff86b8','#ffd6e8'],['#4cc3c9','#c8f7ee'],['#ffbf4a','#fff0c0']],n:1},
- jelly:{th:'แมงกะพรุน',id:6,W:.5,H:.5,L:.5,sz:.8,az:30,cols:[['#5b8cff','#a8f4ff'],['#b574ff','#ffc4f4'],['#3fd8d0','#d8ffe8'],['#ff7fbe','#ffe0c4'],['#ffb84f','#fff3b8']],n:5}
+ jelly:{th:'แมงกะพรุน',id:6,W:.5,H:.5,L:.5,sz:.8,az:30,cols:[['#5b8cff','#a8f4ff'],['#b574ff','#ffc4f4'],['#3fd8d0','#d8ffe8'],['#ff7fbe','#ffe0c4'],['#ffb84f','#fff3b8']],n:4}
 };
 const NAMES=['พาย','ซิกมา','เดลตา','ทีตา','แลมบ์ดา','โอเมกา','อัลฟา','เบตา','แกมมา','เอปไซลอน','ไฟ','ไซ','คัปปา','โร','มิว','นิว','เทา','ซีตา','อีตา','ไค'];
 const FURL={clown:.06,puff:.075,butter:.058,tang:.055,mini:.06,octo:.052,jelly:.05};
@@ -151,7 +157,7 @@ function fishMat(k,a,b){const K=KIND[k];return mat({key:'fish'+K.id,own:1,a2c:tr
   `float a=atan(p.z,p.x),y=p.y+n;c=mix(uB,uA,smoothstep(-.02,.3,y));c=mix(c,uB,smoothstep(.05,-.06,y));float q=length(vec2(sin(a*5.)*length(p.xz),(y-.33)*2.6));c=mix(c,uB,smoothstep(.15,.09,q)*step(.12,length(p.xz)));c=mix(c,uB,smoothstep(.13,.09,length(p.xz))*step(.2,p.y));`][K.id]}
   if(vP<.5){float q=min(distance(p,uC0),distance(p,uC1));c=mix(c,vec3(1.,.42,.5),smoothstep(.12,.03,q)*(.55+.4*uPet));}
   return c;}`,
-  f:`diffuseColor.rgb=coat(vR);strand(cube(vD)*length(vD)*1.55,diffuseColor);{vec3 q=diffuseColor.rgb;float l=dot(q,vec3(.3,.45,.25)),hi=max(q.r,max(q.g,q.b)),lo=min(q.r,min(q.g,q.b));vec3 ne=max(mix(vec3(l),q,1.45),0.);glowC=mix(mix(vec3(.45,.88,1.),uA/max(.2,max(uA.r,max(uA.g,uA.b))),.45)*l*1.25,ne,smoothstep(.05,.45,(hi-lo)/max(hi,.01)));glow=(.5+.5*vH*vH)*(vP>.5?1.5:1.)*(uOct>1.5?1.5:1.);diffuseColor.rgb*=1.-.35*uNight;}`})}
+  f:`vec4 st=vec4(1.);strand(cube(vD)*length(vD)*1.55,st);diffuseColor=vec4(coat(vR)*st.rgb,st.a);{vec3 q=diffuseColor.rgb;float l=dot(q,vec3(.3,.45,.25)),hi=max(q.r,max(q.g,q.b)),lo=min(q.r,min(q.g,q.b));vec3 ne=max(mix(vec3(l),q,1.45),0.);glowC=mix(mix(vec3(.45,.88,1.),uA/max(.2,max(uA.r,max(uA.g,uA.b))),.45)*l*1.25,ne,smoothstep(.05,.45,(hi-lo)/max(hi,.01)));glow=(.5+.5*vH*vH)*(vP>.5?1.5:1.)*(uOct>1.5?1.5:1.);diffuseColor.rgb*=1.-.35*uNight;}`})}
 
 /* ---------- ตา ปาก ---------- */
 const eyeM=new T.MeshPhongMaterial({color:'#1c1222',specular:'#8a7bb0',shininess:90}),whiteM=new T.MeshBasicMaterial({color:'#fff',fog:true}),lineM=new T.MeshBasicMaterial({color:'#2a1a2c'});
@@ -200,12 +206,12 @@ function makeRock(){const g=nets(rock,[-3.6,-.5,-2.1],[3.6,4.5,1.6],.122),P=g.at
   const m=mat({key:'rock',a2c:true,rim:.3,vp:FURV+'attribute float aO;varying vec3 vR;varying float vO;',
    v:`vH=aS/(uN-1.);vR=position;vO=aO;vD=normal;transformed+=normal*.06*vH+vec3(0.,-.02,0.)*vH*vH;`,
    fp:FURF+'varying vec3 vR;varying float vO;',
-   f:`vec3 p=vR,n0=normalize(vD);float a=vn(p*1.5),b=vn(p*2.6+7.),c1=vn(p*5.+3.);
+   f:`vec3 p=vR,n0=normalize(vD);vec4 st=vec4(1.);{vec3 an=abs(n0);vec2 q=an.x>an.y&&an.x>an.z?p.zy:an.y>an.z?p.xz:p.xy;strand(q*30.,st);}float a=vn(p*1.5),b=vn(p*2.6+7.),c1=vn(p*5.+3.);
     vec3 c=mix(vec3(.20,.17,.50),vec3(.36,.27,.68),a);c=mix(c,vec3(.80,.30,.55),smoothstep(.56,.72,b+.18*(c1-.5)));
     c=mix(c,vec3(.98,.55,.42),smoothstep(.70,.80,vn(p*2.2+21.)+.15*(c1-.5)));
     c=mix(c,vec3(.36,.76,.56),smoothstep(.32,.62,n0.y*.75+.45*a+.2*(c1-.5)-.12));
     c=mix(c,vec3(.72,.88,.42),smoothstep(.62,.8,n0.y*.6+.5*b+.2*(c1-.5)-.12));
-    vec3 cs=max(mix(vec3(dot(c,vec3(.33))),c,1.45),0.);diffuseColor.rgb=mix(c,cs*.62,uNight)*mix(mix(.42,.2,uNight),1.05,vO);glow=.34*vO*vO;glowC=cs;vec3 an=abs(n0);vec2 q=an.x>an.y&&an.x>an.z?p.zy:an.y>an.z?p.xz:p.xy;strand(q*30.,diffuseColor);`});
+    vec3 cs=max(mix(vec3(dot(c,vec3(.33))),c,1.45),0.);diffuseColor.rgb=mix(c,cs*.5,uNight)*mix(mix(.42,.2,uNight),1.05,vO);glow=.20*vO*vO;glowC=cs;diffuseColor*=st;`});
   const r=furMesh(g,m);r.children[0].receiveShadow=false;S.add(r)}
 
 /* ---------- พื้นทราย ---------- */
@@ -239,7 +245,7 @@ const bez=(a,b,c,n=6)=>Array.from({length:n},(_,i)=>{const t=i/(n-1),u=1-t;retur
 const bulb=(r,e=.35)=>t=>r*(t>.86?sqrt(max(.02,1-((t-.86)/.14)**2)):mix(.8,1+e,t*t));
 const ITEM={
  anem:{th:'ดอกไม้ทะเล',r:.85,h:.5,mk(s=1){const t=new Tube(),n=s<.75?120:200,fat=s<.75?.060:.046; // จัดหนวดด้วยมุมทองแบบดอกทานตะวัน
-   for(let i=0;i<n;i++){const q=sqrt((i+.5)/n),a=i*GOLD,x=cos(a),z=sin(a),L=mix(.44,.5,q)*(.85+.3*rnd()),o=V(x*q*.5,.06+.12*(1-q*q),z*q*.5),R1=q*.5+L*.8*q**1.7,e=V(x*R1,.1+L*mix(1.0,.42,q**2.2),z*R1),m=V(mix(o.x,e.x,.55),mix(o.y,e.y,.95),mix(o.z,e.z,.55));const P=bez(o,m,e,7),v=P[6].clone().sub(P[5]).normalize(),w=fat;P.push(e.clone().addScaledVector(v,w*.62),e.clone().addScaledVector(v,w*.94),e.clone().addScaledVector(v,w*1.06));t.add(P,q=>[.8,.8,.82,.86,.92,.98,1,.8,.4,.03][Math.round(q*9)]*w,9,.05,1,rnd()*1.6)}
+   for(let i=0;i<n;i++){const q=sqrt((i+.5)/n),a=i*GOLD,x=cos(a),z=sin(a),L=mix(.44,.5,q)*(.85+.3*rnd()),o=V(x*q*.5,.06+.12*(1-q*q),z*q*.5),R1=q*.5+L*.8*q**1.7,e=V(x*R1,.1+L*mix(1.0,.42,q**2.2),z*R1),m=V(mix(o.x,e.x,.55),mix(o.y,e.y,.95),mix(o.z,e.z,.55));const P=bez(o,m,e,7),v=P[6].clone().sub(P[5]).normalize(),w=fat;P.push(e.clone().addScaledVector(v,w*.62),e.clone().addScaledVector(v,w*.94),e.clone().addScaledVector(v,w*1.06));t.add(P,q=>[.8,.8,.82,.86,.92,.98,1,.8,.4,.03][Math.round(q*9)]*w,7,.05,1,rnd()*1.6)}
    const g=new T.Group(),c=ITEM.anem.pal[ITEM.anem.i++%3];g.add(new T.Mesh(t.geo(),swayM(c[0],c[1],.085,c[2])));const b=new T.Mesh(new T.SphereGeometry(.6,24,12),mat({color:c[0],key:'plain',rim:.6}));b.scale.y=.3;g.add(b);return g},i:0,pal:[['#d6488c','#ffc4dd','#ff7fd0'],['#f08a3a','#ffe9b8','#ffd27a'],['#3a9f9a','#c6ffe6','#6bffe0']]},
  tree:{th:'กัลปังหา',r:.6,h:.75,mk(){const t=new Tube(); // แตกกิ่งซ้ำตัวเอง (แฟร็กทัล)
    const go=(p,a,b,L,r,d,k)=>{const e=p.clone().add(V(sin(a)*L,cos(a)*L,sin(b)*L*.5)),m=p.clone().lerp(e,.5).add(V(.05*L*sin(d*3),0,0));t.add(bez(p,m,e,5),q=>mix(r,r*.74,q),7,k,k+.17,0);if(d<5){const s=.3+.14*rnd();go(e,a-s,b+(rnd()-.5)*1.1,L*(.74+.12*rnd()),r*.72,d+1,k+.17);go(e,a+s*.95,b+(rnd()-.5)*1.1,L*(.74+.12*rnd()),r*.72,d+1,k+.17)}else{const n=new T.Vector3().copy(e);t.add([n.clone().add(V(0,-.03,0)),n,n.clone().add(V(sin(a)*.03,.03,0)),n.clone().add(V(sin(a)*.045,.045,0))],q=>r*mix(1.25,.35,q*q),6,1,1,0)}};
@@ -290,7 +296,7 @@ function makeWater(){
     #include <colorspace_fragment>
     }`}));bg.renderOrder=-2;S.add(bg);
   const rm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:U,vertexShader:'attribute float aI;varying vec2 u;varying float k;void main(){u=uv;k=aI;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec2 u;varying float k;uniform float uT,uNight;void main(){float a=sin(u.x*3.1416);a*=a;a*=smoothstep(0.,.5,u.y)*smoothstep(1.02,.8,u.y);a*=.55+.45*sin(uT*(.3+.1*k)+k*2.4);gl_FragColor=vec4(mix(vec3(1.,.97,.85),vec3(.2,.6,1.),uNight),a*mix(.13,.15,uNight));}`});
+    fragmentShader:`varying vec2 u;varying float k;uniform float uT,uNight;void main(){float a=sin(u.x*3.1416);a*=a;a*=smoothstep(0.,.5,u.y)*smoothstep(1.02,.8,u.y);a*=.55+.45*sin(uT*(.3+.1*k)+k*2.4);gl_FragColor=vec4(mix(vec3(1.,.97,.85),vec3(.2,.6,1.),uNight),a*mix(.13,.10,uNight));}`});
   const P=[],A=[],Uv=[],I=[];for(let i=0;i<8;i++){const x=-6+i*1.7+rnd(),z=-2.5-rnd()*3+(i%3)*1.2,w=.5+rnd()*.9,b=P.length/3;P.push(x-w*.5,11,z,x+w*.5,11,z,x+3.4-w,-.2,z+1,x+3.4+w,-.2,z+1);Uv.push(0,1,1,1,0,0,1,0);A.push(i,i,i,i);I.push(b,b+2,b+1,b+1,b+2,b+3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(Uv,2));g.setAttribute('aI',new T.Float32BufferAttribute(A,1));g.setIndex(I);const r=new T.Mesh(g,rm);r.frustumCulled=false;S.add(r);
   const n=130,bp=new Float32Array(n*4);for(let i=0;i<n;i++){const cl=i<55;bp.set(cl?[mix(-.4,.4,rnd())+[-2.9,2.75,.1][i%3],rnd()*9,mix(-.2,.2,rnd())+[.6,-.6,-1.2][i%3],.35+rnd()*.9]:[mix(-7,7,rnd()),rnd()*9,mix(-5,5,rnd()),-.35-rnd()*.3],i*4)}
@@ -316,8 +322,8 @@ function makeHalo(){const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometr
 const hc=new T.Color(),hs={h:0,s:0,l:0};
 function glowStep(){if(night<.01)return;let n=0,k=0,mc=0;const L=U.uGL.value,G=U.uGC.value,put=(x,y,z,r,c,p)=>{if(k<12){L[k].set(x,y,z,r);G[k].set(c.r,c.g,c.b).multiplyScalar(p);k++}};tmp.set(0,0,0);
   for(const j of[1,0])for(const f of fish){const J=f.k=='jelly';if(J!=!!j||n>=HN)continue;hc.set(f.c[0]).getHSL(hs);hc.setHSL(hs.h,min(1,hs.s*1.15),clamp(hs.l,.5,.62));const p=f.g.position,y=p.y+(f.k=='octo'?.45*f.s:0),e=f.grow*(1+.25*f.pet)*(J?1+.12*sin(f.ph):1),M=f.k=='mini';
-    haloP.setXYZW(n,p.x,y,p.z,f.s*e*(J?2.2:M?1.5:1.75));haloC.setXYZ(n,hc.r,hc.g,hc.b);n++;if(M){tmp.add(p);mc++;if(mc==1)cA.copy(hc)}else put(p.x,y,p.z,J?1.1:1.8,hc,J?1.6:.95)}
-  if(mc)put(tmp.x/mc,tmp.y/mc,tmp.z/mc,1.3,cA,1.1);for(;n<HN;n++)haloP.setW(n,0);for(;k<12;k++)G[k].set(0,0,0);haloP.needsUpdate=haloC.needsUpdate=true}
+    haloP.setXYZW(n,p.x,y,p.z,f.s*e*(J?2.2:M?1.3:1.6));haloC.setXYZ(n,hc.r,hc.g,hc.b);n++;if(M){tmp.add(p);mc++;if(mc==1)cA.copy(hc)}else put(p.x,y,p.z,J?1.5:2.6,hc,J?1.5:.9)}
+  if(mc)put(tmp.x/mc,tmp.y/mc,tmp.z/mc,2.2,cA,.8);for(;n<HN;n++)haloP.setW(n,0);for(;k<12;k++)G[k].set(0,0,0);haloP.needsUpdate=haloC.needsUpdate=true}
 
 /* ---------- ปลาแต่ละตัว ---------- */
 const JS=[[-1.9,4.95,1.1],[2.35,4.9,1.0],[-3.7,3.9,-.7],[3.75,3.7,-.8],[.1,5.45,-1.5],[-2.75,2.5,1.9],[2.85,2.4,1.9],[0,5.3,1.7]];
@@ -397,8 +403,8 @@ function step(dt){time+=dt;U.uT.value=time;nightT=st.night?1:0;const n0=night;ni
 
 /* ---------- สีน้ำและกลางคืน ---------- */
 const cA=new T.Color(),cN=(a,b)=>cA.set(a).clone().lerp(new T.Color(b),night);
-function mood(){const m=MOODS[st.mood]||MOODS['ฟ้าใส'];U.uTop.value.copy(cN(m[0],'#03062b'));U.uMid.value.copy(cN(m[1],'#1b38a4'));S.fog.color.copy(U.uMid.value);if(sandMat)sandMat.color.copy(cN(m[2],'#4a64cf'));
-  hemi.color.copy(cN('#d3f4ff','#6f9bff'));hemi.groundColor.copy(cN('#e9b7ae','#1d2f8f'));hemi.intensity=mix(1.25,.5,night);sun.color.copy(cN('#fff1d6','#8fc4ff'));sun.intensity=mix(2.25,.5,night)}
+function mood(){const m=MOODS[st.mood]||MOODS['ฟ้าใส'];U.uTop.value.copy(cN(m[0],'#01020f'));U.uMid.value.copy(cN(m[1],'#081650'));S.fog.color.copy(U.uMid.value);if(sandMat)sandMat.color.copy(cN(m[2],'#22317c'));
+  hemi.color.copy(cN('#d3f4ff','#6f9bff'));hemi.groundColor.copy(cN('#e9b7ae','#1d2f8f'));hemi.intensity=mix(1.25,.2,night);sun.color.copy(cN('#fff1d6','#8fc4ff'));sun.intensity=mix(2.25,.26,night)}
 
 /* ---------- กล้อง ---------- */
 const C={yaw:.0,pit:.09,z:1,ty:2.35,yawT:-.12,pitT:.07,zT:1,tgt:V(0,2.35,0),follow:false,idle:0};let W=1,H=1,base=14;
@@ -435,7 +441,7 @@ cv.addEventListener('keydown',e=>{const k=e.key;if(k=='ArrowLeft')C.yawT-=.15;el
 
 /* ---------- แผงควบคุม ---------- */
 const st={mood:'ฟ้าใส',night:false,flow:1};let kind='clown',slow=false;const KEY='dmac-reef-1';
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:3,...st,fish:fish.map(f=>[f.k,...f.c,f.name]),items:items.map(o=>[o.t,...o.p.toArray().map(x=>+x.toFixed(3)),...o.n.toArray().map(x=>+x.toFixed(3)),o.s,+o.ry.toFixed(2)])}))}catch{}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:4,...st,fish:fish.map(f=>[f.k,...f.c,f.name]),items:items.map(o=>[o.t,...o.p.toArray().map(x=>+x.toFixed(3)),...o.n.toArray().map(x=>+x.toFixed(3)),o.s,+o.ry.toFixed(2)])}))}catch{}}
 const TIP={hand:'ลากบนตัวปลาเพื่อลูบ ลากปะการังเพื่อย้าย ลากที่ว่างเพื่อหมุนตู้',food:'แตะในน้ำเพื่อโปรยอาหาร',sand:'ลากนิ้วบนทรายเพื่อวาดรูป'};let tipT;
 function tip(s,ms=5000){const t=$('tip');t.textContent=s;t.style.opacity=1;clearTimeout(tipT);tipT=setTimeout(hush,ms)}function hush(){$('tip').style.opacity=0}
 function setTool(t){tool=t;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));tip(TIP[t]);if(t!='hand'){selI=null;$('drop').hidden=true}}
@@ -468,12 +474,14 @@ function thumbs(){ // ถ่ายรูปปลาจริงใส่ปุ�
     const o=document.createElement('canvas');o.width=216;o.height=168;const x=o.getContext('2d'),d=x.createImageData(216,168);for(let y=0;y<168;y++)d.data.set(b.subarray((167-y)*864,(168-y)*864),y*864);x.putImageData(d,0,0);const q=document.querySelector(`[data-k=${k}] canvas`).getContext('2d');q.imageSmoothingQuality='high';q.drawImage(o,0,0,108,84)}}
 
 /* ---------- ความลื่น: ถ้าเครื่องช้า ลดความละเอียดและชั้นขนเอง ---------- */
-const phone=matchMedia('(pointer:coarse)').matches,Q={pr:phone?1.75:2,n:phone?11:16};let fr=0,ft=0;
+const phone=matchMedia('(pointer:coarse)').matches,LV=phone?[[1.75,11],[1.5,9],[1.1,8],[1,6],[.8,5]]:[[2,16],[1.5,11],[1.1,9],[1,6],[.8,5]],Q={pr:LV[0][0],n:LV[0][1],lv:0};let fr=0,ft=0;
 function applyQ(){U.uN.value=Q.n;for(const m of furs)m.geometry.instanceCount=Q.n}
-function tune(dt){fr++;ft+=dt;if(fr<45)return;const a=ft/fr;fr=ft=0;if(a>1/38){if(Q.pr>1.5)Q.pr=1.5;else if(Q.n>9)Q.n=9;else if(Q.pr>1.1)Q.pr=1.1;else if(Q.n>6){Q.n=6;sun.shadow.mapSize.set(768,768);sun.shadow.map?.dispose();sun.shadow.map=null}else return;applyQ();size()}}
-let last=0,run=true,odd=false;
+function level(k){k=clamp(k,0,LV.length-1);if(k==Q.lv)return;if(k>2&&Q.lv<3){sun.shadow.mapSize.set(768,768);sun.shadow.map?.dispose();sun.shadow.map=null}Q.lv=k;[Q.pr,Q.n]=LV[k];applyQ();size()}
+function bench(){const g=R.getContext(),p=new Uint8Array(4),go=()=>{draw3();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,p)};go();for(let i=0;i<4&&Q.lv<4;i++){go();const t=performance.now();go();go();const d=(performance.now()-t)/2;if(d<24)break;level(Q.lv+(d>150?3:d>70?2:1))}}
+function tune(dt){fr++;ft+=dt;if(fr<45&&ft<1.2)return;const a=ft/fr;fr=ft=0;if(a>1/38)level(Q.lv+(a>1/15?2:1))}
+let last=0,run=true,odd=0;
 function label(){const w=$('who');if(!sel||(!petF&&!C.follow)){w.style.opacity=0;return}tmp.copy(sel.p).add(V(0,sel.s*.85+(sel.k=='octo'?.55:0),0)).project(cam);w.textContent='น้อง'+sel.name;w.style.opacity=1;w.style.transform=`translate(${(tmp.x+1)/2*W}px,${(1-tmp.y)/2*H}px) translate(-50%,-100%)`}
-function loop(t){if(!run)return;requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(raw>0&&raw<.5)tune(raw);step(min(raw,.05)*(slow?.3:1));label();sun.shadow.needsUpdate=(odd=!odd);R.render(S,cam)}
+function loop(t){if(!run)return;requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(raw>0&&raw<.5)tune(raw);step(min(raw,.05)*(slow?.3:1));label();sun.shadow.needsUpdate=!(odd=(odd+1)%(Q.lv>2?3:2));draw3()}
 
 /* ---------- เริ่ม ---------- */
 function start(){
@@ -488,13 +496,17 @@ function start(){
   fr('rose',-1.75,3.0,.45);fr('ball',.1,3.38,.42);fr('rose',1.05,1.35,.55);fr('tube',-1.2,.95,.45);fr('anem',-1.1,2.5,.36);fr('stag',1.65,.62,.55);fr('rose',2.35,.3,.5);fr('ball',1.0,2.72,.36);
   dn('stag',-2.15,1.75,.85);dn('rose',1.35,1.6,.85);dn('anem',2.65,2.15,.62);dn('brain',1.75,2.5,.55);dn('rose',-2.75,2.35,.75);dn('ball',-1.75,2.55,.55);dn('stag',-.72,-.95,1);
   dn('tree',-.25,-1.75,1.15);dn('stag',3.5,1.3,1);dn('rose',3.75,.2,1);dn('anem',-3.75,.55,.8);dn('stag',-3.7,1.75,.8);dn('tree',-3.85,-.8,1.2);dn('grass',1.7,-1.9,1.1);dn('grass',-1.8,-2,1.15);dn('tube',4.2,1.9,.8);dn('ball',-4.4,1.3,.8);
-  if(d?.items){for(const i of d.items)if(ITEM[i[0]])addItem(i[0],V(i[1],i[2],i[3]),V(i[4],i[5],i[6]),i[7],i[8]);if(!d.v)for(const l of LAY.slice(old))if(items.every(o=>o.p.distanceTo(l[1])>.45))addItem(...l)}
-  else for(const l of LAY)addItem(...l);
+  // รุ่น 7 จัดให้โปร่งขึ้น: ตัดชิ้นที่แน่นออกจากชุดเริ่มต้น และจากตู้เดิมเฉพาะชิ้นที่ยังไม่เคยถูกย้าย
+  const CUT=[10,11,13,14,16,17,18,20,22,24,25,26,28,29,31,32,33,34,40,42,43].map(i=>LAY[i]),NEW=LAY.filter(l=>!CUT.includes(l)),thin=d&&!(d.v>3);
+  if(thin&&d.items)d.items=d.items.filter(i=>!CUT.some(l=>l&&l[0]==i[0]&&hypot(l[1].x-i[1],l[1].y-i[2],l[1].z-i[3])<.06));
+  if(thin&&d.fish)for(const[k,n]of Object.entries({clown:3,puff:2,butter:3,tang:2,mini:9,jelly:5}))if(d.fish.filter(f=>f[0]==k).length==n){let c=0;d.fish=d.fish.filter(f=>f[0]!=k||c++<KIND[k].n)}
+  if(d?.items){for(const i of d.items)if(ITEM[i[0]])addItem(i[0],V(i[1],i[2],i[3]),V(i[4],i[5],i[6]),i[7],i[8]);if(!d.v)for(const l of LAY.slice(old))if(NEW.includes(l)&&items.every(o=>o.p.distanceTo(l[1])>.45))addItem(...l)}
+  else for(const l of NEW)addItem(...l);
   farReef();
   if(d?.fish?.length){for(const f of d.fish)if(KIND[f[0]]){const o=addFish(f[0],{c:[f[1],f[2]]});o.name=f[3]||o.name}if(!(d.v>2))for(let i=0;i<KIND.jelly.n;i++)addFish('jelly')}
   else for(const k in KIND)for(let i=0;i<KIND[k].n;i++)addFish(k);
   applyQ();mood();ui();size();addEventListener('resize',size);thumbs();U.uN.value=Q.n;
-  for(let i=0;i<120;i++)step(1/30);C.yaw=C.yawT;place();sun.shadow.needsUpdate=true;R.render(S,cam);
-  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);tip(TIP.hand,7000);requestAnimationFrame(t=>{last=t;loop(t)})}
-globalThis.reef={fish,items,C,st,Q,S,cam,R,step,place,feed,stroke,choose,panel,drawSand,V,rock,sandY,applyQ,size,stop(){run=false},draw(){sun.shadow.needsUpdate=true;place();label();R.render(S,cam)}};
+  for(let i=0;i<120;i++)step(1/30);C.yaw=C.yawT;place();sun.shadow.needsUpdate=true;bench();sun.shadow.needsUpdate=true;draw3();
+  $('load').style.opacity=0;setTimeout(()=>$('load')?.remove(),700);tip(TIP.hand,7000);requestAnimationFrame(t=>{last=t;loop(t)})}
+globalThis.reef={fish,items,C,st,Q,S,cam,R,step,place,feed,stroke,choose,panel,drawSand,draw3,level,V,rock,sandY,applyQ,size,stop(){run=false},draw(){sun.shadow.needsUpdate=true;place();label();draw3()}};
 setTimeout(()=>{try{start()}catch(e){console.error(e);$('load').textContent='เครื่องนี้เปิดภาพ 3 มิติไม่ได้ ลองเปิดด้วย Chrome หรือ Safari รุ่นใหม่นะ'}},30);

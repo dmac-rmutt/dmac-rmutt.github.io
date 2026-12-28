@@ -8,6 +8,7 @@
 @font-face{font-family:Anuphan;font-weight:400;font-display:swap;src:url(img/anuphan-regular.woff2) format("woff2")}
 @font-face{font-family:Anuphan;font-weight:600;font-display:swap;src:url(img/anuphan-semibold.woff2) format("woff2")}
 @font-face{font-family:Anuphan;font-weight:700;font-display:swap;src:url(img/anuphan-bold.woff2) format("woff2")}
+@font-face{font-family:Prompt;font-weight:900;font-display:swap;src:url(img/prompt-black.woff2) format("woff2")}
 :root{--cream:#FFF3E6;--ink:#2A2138;--soft:#4A3D58;--red:#FD4A30;--orange:#FF7A2F;--sun:#FFC94D;--violet:#7528E8;--night:#0B0A3C}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font:400 18px/1.6 Anuphan,'Noto Sans Thai',system-ui,sans-serif;overflow-x:hidden}
 img{display:block;max-width:100%;height:auto}p{text-wrap:pretty}a{color:inherit}h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance}.nb{display:inline-block}
@@ -43,16 +44,33 @@ h2{font-size:clamp(30px,3.6vw,44px);line-height:1.3;font-weight:700}.lead{font-s
 .c .tx{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:20px 24px 24px}.c h3{font-size:26px;line-height:1.3}.c p{font-size:18px;color:#DADBFF;line-height:1.5;margin-top:2px}
 .go{flex:none;width:56px;height:56px;border-radius:50%;background:var(--sun);display:grid;place-items:center}.go svg{width:24px;margin-left:4px}
 .big{grid-column:1/-1;background:#1238A8}.big img{aspect-ratio:1200/560}.big h3{font-size:34px}.big p{font-size:20px;color:#fff}.big .go{width:68px;height:68px}
-/* เรียนอะไร */
-.study{padding:80px 0 84px}
-.lead{text-wrap:balance}.study .lead b{color:var(--violet)}
-.ls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-top:36px}
-.ls svg{width:100%;height:auto;filter:drop-shadow(4px 6px 6px rgba(42,33,56,.2))}.ls h3{font-size:23px;line-height:1.35;margin-top:18px}.ls p{font-size:18px;color:var(--soft);line-height:1.55;margin-top:4px}
+/* DMAC คืออะไร */
+.pb{font-family:Prompt,Anuphan,sans-serif;font-weight:900;line-height:1.35}.pb b{color:#BC2F1E;font-weight:900}
+.study{padding:76px 0 80px;background:var(--sun);position:relative;overflow:hidden}
+.study:before{content:"";position:absolute;left:50%;top:50%;width:2400px;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(#FFDA7E 0 7deg,transparent 7deg 15deg)}
+.study>.w{position:relative}.study .lead,.know .lead{font-weight:600}
+.ls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:30px}
+.ls article{position:relative;border:4px solid #fff;border-radius:28px;padding:20px 24px 22px;min-height:400px;filter:drop-shadow(3px 6px 6px rgba(42,33,56,.28))}
+.d1{background:#C5321F;color:#fff}.d2{background:var(--ink);color:#fff}.d3{background:#FFF9F1}
+.k{font:900 88px/1.05 Prompt,sans-serif;color:#fff}.d2 .k{color:var(--cream)}.d3 .k{color:var(--ink)}
+.ls h3{font:900 25px/1.4 Prompt,Anuphan,sans-serif;margin:4px 0 6px;white-space:nowrap}.ls p{font-size:19px;font-weight:600;line-height:1.5;position:relative;z-index:1}
+.ls .n{margin-top:14px;font-size:22px}.n b{font:900 66px/1 Prompt,sans-serif;color:var(--sun);margin-right:4px}.d3 .n b{color:#C5321F}
+.ls article>img,.ls article>svg{position:absolute;right:0;bottom:0;width:58%;height:auto}.ls article>img{border-radius:0 0 23px 0}.ls article>svg{width:42%;right:22px;bottom:34px}
+.ls article+article:before{content:"";position:absolute;left:-41px;top:46%;width:50px;height:50px;border-radius:50%;z-index:3;background:linear-gradient(#C5321F,#C5321F) 50%/26px 8px no-repeat,linear-gradient(#C5321F,#C5321F) 50%/8px 26px no-repeat,#fff;box-shadow:0 0 0 3px var(--sun)}
+.tool{margin-top:26px;display:flex;width:fit-content;max-width:100%;background:var(--ink);color:#fff;border-radius:999px;overflow:hidden;font-weight:600;font-size:18px;line-height:1.4}.tool i{font-style:normal;white-space:nowrap}.tool b{background:#fff;color:var(--ink);padding:11px 18px 11px 22px;white-space:nowrap}.tool span{padding:11px 24px 11px 18px}
+/* คลิปและเล่มหลักสูตร */
+.know{padding:76px 0 84px}
+.kg{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:26px;margin-top:30px;align-items:stretch}
+.vd{position:relative;align-self:center}.pl{position:absolute;inset:0;margin:auto;top:32%;width:104px;height:104px;border:0;border-radius:50%;background:var(--sun);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 8px rgba(255,255,255,.55);transition:transform .2s}.pl:hover{transform:scale(1.06)}.pl svg{width:46px;margin-left:7px}.pl[hidden]{display:none}
+.know video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:26px;background:var(--ink);align-self:center}
+.bk{display:flex;flex-direction:column;justify-content:space-between;gap:16px;text-decoration:none;background:#FFDFC4;border-radius:26px;padding:22px 24px 24px;overflow:hidden}
+.pg{position:relative;display:block;height:225px}.pg img{position:absolute;width:148px;border-radius:9px;top:0;filter:drop-shadow(3px 5px 6px rgba(42,33,56,.35));transition:transform .25s}.pg img:first-child{left:calc(50% - 8px);transform:rotate(8deg)}.pg img:last-child{left:calc(50% - 132px);transform:rotate(-4deg)}.bk:hover .pg img:last-child{transform:rotate(-7deg)}
+.bt2{display:block;position:relative;background:#FFDFC4;margin:0 -24px -24px;padding:14px 24px 24px}.bt2 strong{display:block;font:900 25px/1.4 Prompt,Anuphan,sans-serif}.bt2>span{display:block;font-weight:600}.bt2 .b{display:flex;margin-top:14px;color:#fff}
 /* สมัคร */
-.join{background:var(--sun);position:relative;overflow:hidden}
+.join{background:linear-gradient(170deg,#2A2138 25%,#8C2C2A 75%,#D8432A);color:#fff;position:relative;overflow:hidden}
 .jg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center;padding:64px 0}
-.join p{font-size:20px;max-width:32em;margin-top:10px}.join .b2{background:transparent}.b3{background:var(--ink);color:#fff}
-.qr{width:230px;background:#fff;border-radius:24px;padding:14px;text-align:center;font-weight:600;font-size:17px;line-height:1.4}.qr img{width:100%;margin-bottom:8px}
+.join p{font-size:20px;max-width:32em;margin-top:10px}.join .b2{background:transparent;box-shadow:inset 0 0 0 3px #fff}.b3{background:var(--sun);color:var(--ink)}
+.qr{width:230px;color:var(--ink);background:#fff;border-radius:24px;padding:14px;text-align:center;font-weight:600;font-size:17px;line-height:1.4}.qr img{width:100%;margin-bottom:8px}
 footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
 @media(max-width:860px){
  .w{width:calc(100% - 36px)}
@@ -62,8 +80,9 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
  .art{min-height:0;height:min(104vw,560px)}.sun{width:min(112vw,620px);bottom:-24vw}
  .art .m{height:min(84vw,470px);left:-5%;bottom:-9vw}.art .n{height:min(89vw,496px);left:auto;right:-10%;bottom:-9vw}
  .win{width:min(29vw,150px)}.w1{left:0;top:5vw}.w2{top:3vw;right:0}.blob{width:150px;right:-86px;top:-80px}
- .play,.study{padding:54px 0 58px}.cards{grid-template-columns:minmax(0,1fr);gap:18px}.big img{aspect-ratio:4/3;object-position:50% 40%}.big h3,.c h3{font-size:26px}.big p{font-size:18px}.c .tx{padding:16px 18px 20px}.big .go{width:56px;height:56px}
- .ls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 18px}.ls h3{font-size:20px}.ls p{font-size:17px}
+ .play{padding:54px 0 58px}.cards{grid-template-columns:minmax(0,1fr);gap:18px}.big img{aspect-ratio:4/3;object-position:50% 40%}.big h3,.c h3{font-size:26px}.big p{font-size:18px}.c .tx{padding:16px 18px 20px}.big .go{width:56px;height:56px}
+ .study,.know{padding:54px 0 58px}.ls{grid-template-columns:minmax(0,1fr);gap:26px}.ls article{min-height:330px}.ls article+article:before{left:calc(50% - 25px);top:-41px}.ls article>img{width:min(56%,320px)}.ls article>svg{width:min(33%,190px)}
+ .tool{flex-direction:column;border-radius:22px;text-align:center;width:100%}.kg{grid-template-columns:minmax(0,1fr)}.know video{border-radius:18px}.pl{width:76px;height:76px}.pl svg{width:34px}
  .jg{grid-template-columns:minmax(0,1fr);padding:50px 0}.qr{display:none}
 }
 @media(min-width:861px){.sun{width:min(46vw,640px);left:54%;bottom:-9vw}.art .n{height:min(41vw,545px);left:auto;right:-11%}.art .m{height:min(42vw,560px);left:3%}.w1{left:4%;width:min(12.5vw,172px)}.w2{right:14px;width:min(12.5vw,172px)}}
@@ -73,7 +92,7 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
 </style></head>
 <body>
 <header class="hero"><div class="blob"></div><div class="w">
- <div class="logos"><img src="img/logo-rmutt.webp" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี"><img src="img/logo-sci.webp" alt="ตราคณะวิทยาศาสตร์และเทคโนโลยี"><img src="img/logo-math.webp" alt="ตราสาขาวิชาคณิตศาสตร์"><img src="img/logo-dmac.webp" alt="โลโก้หลักสูตร DMAC"><p>คณะวิทยาศาสตร์และเทคโนโลยี<br>มหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี</p></div>
+ <div class="logos"><img src="img/logo-rmutt.webp" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี"><img src="img/logo-sci.webp" alt="ตราคณะวิทยาศาสตร์และเทคโนโลยี"><img src="img/logo-math.webp" alt="ตราสาขาวิชาคณิตศาสตร์"><p>คณะวิทยาศาสตร์และเทคโนโลยี<br>มหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี</p></div>
  <div class="hg"><div class="ht">
   <img class="dm" src="img/dmac.webp" alt="DMAC">
   <h1><span class="nb">หลักสูตรคณิตศาสตร์ดิจิทัล</span><span class="nb">และปัญญาประดิษฐ์เพื่อสื่อสร้างสรรค์</span></h1>
@@ -93,19 +112,16 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
  <a class="c" href="firework/"><div class="im"><img src="img/firework.webp" width="900" height="675" loading="lazy" alt="พลุเป็นคำว่า Happy New Year"></div><div class="tx"><div><h3>พลุจากโค้ด</h3><p>พิมพ์คำอวยพร แล้วส่งพลุให้เพื่อน</p></div><span class="go"><svg viewBox="0 0 24 24"><path d="M5 3.5v17L20 12z" fill="#2A2138"/></svg></span></div></a>
  <a class="c" href="cat/"><div class="im"><img src="img/cat.webp" width="900" height="675" loading="lazy" alt="แมวส้มใส่ชุดอวกาศโบกมือหน้าดาวเคราะห์"></div><div class="tx"><div><h3>แมวอวกาศจากสมการ</h3><p>เปลี่ยนตัวเลข แล้วดูหูแมวเปลี่ยนรูป</p></div><span class="go"><svg viewBox="0 0 24 24"><path d="M5 3.5v17L20 12z" fill="#2A2138"/></svg></span></div></a>
  </div></div></section>
-<section class="study"><div class="w"><h2>ที่ DMAC เรียนอะไร</h2><p class="lead"><b>คณิตศาสตร์ดิจิทัล</b> คือเรียนคณิต<span class="nb">ควบคู่กับการเขียนโค้ด</span> แล้วต่อยอดเป็นสื่อที่ทำเรื่องยากให้เข้าใจง่าย</p>
+<section class="study"><div class="w"><h2 class="pb">ที่ DMAC <b class="nb">เรียนอะไรบ้าง?</b></h2><p class="lead">หลักสูตรปริญญาตรีที่บูรณาการ <span class="nb">3 ศาสตร์อย่างลงตัว</span> <span class="nb">วิชาหลัก 23 วิชา</span></p>
  <div class="ls">
- <div><svg viewBox="0 0 240 170" aria-hidden="true"><rect width="240" height="170" rx="18" fill="#7528E8"/><path d="M20 85H220M44 24V146" stroke="#fff" stroke-opacity=".45" stroke-width="3"/><path id="sn" fill="none" stroke="#FFC94D" stroke-width="8" stroke-linecap="round"/><circle id="sd" r="9" fill="#fff"/></svg><h3>คณิตศาสตร์</h3><p>ใช้สมการปั้นรูปทรงและกำหนดการเคลื่อนไหว</p></div>
- <div><svg viewBox="0 0 240 170" aria-hidden="true"><rect width="240" height="170" rx="18" fill="#2A2138"/><g font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="21" fill="#fff"><text x="22" y="48"><tspan fill="#FF8FB3">for</tspan> t <tspan fill="#FF8FB3">in</tspan> time:</text><text x="48" y="84">y = <tspan fill="#FFC94D">sin</tspan>(t)</text><text x="48" y="120"><tspan fill="#6FE3C4">draw</tspan>(fish, y)</text></g><rect x="22" y="136" width="13" height="4" fill="#FFC94D"/></svg><h3>เขียนโปรแกรม</h3><p>ทำให้สมการขยับได้จริงบนจอ ด้วยเครื่องมืออย่าง Python และ JavaScript</p></div>
- <div><svg viewBox="0 0 240 170" aria-hidden="true"><rect width="240" height="170" rx="18" fill="#FD4A30"/><g stroke="#fff" stroke-opacity=".6" stroke-width="3"><path d="M44 50L120 35M44 50L120 85M44 50L120 135M44 120L120 35M44 120L120 85M44 120L120 135M120 35L196 85M120 85L196 85M120 135L196 85"/></g><g fill="#FFE3A6"><circle cx="44" cy="50" r="13"/><circle cx="44" cy="120" r="13"/><circle cx="120" cy="35" r="13"/><circle cx="120" cy="85" r="13"/><circle cx="120" cy="135" r="13"/></g><circle cx="196" cy="85" r="18" fill="#fff"/></svg><h3>พื้นฐาน AI และการประยุกต์ใช้</h3><p>รู้ว่า AI ทำงานอย่างไร แล้วนำมาช่วยสร้างผลงาน</p></div>
- <div><svg viewBox="0 0 240 170" aria-hidden="true"><rect width="240" height="170" rx="18" fill="#FFC94D"/><rect x="38" y="30" width="164" height="98" rx="12" fill="#fff"/><path d="M38 110L84 72L116 98L150 60L202 104V116A12 12 0 0 1 190 128H50A12 12 0 0 1 38 116Z" fill="#FF7A2F"/><circle cx="74" cy="54" r="10" fill="#FD4A30"/><circle cx="120" cy="79" r="24" fill="#2A2138"/><path d="M113 67v24l19-12z" fill="#fff"/><path d="M38 146H202" stroke="#2A2138" stroke-opacity=".3" stroke-width="7" stroke-linecap="round"/><path d="M38 146H112" stroke="#2A2138" stroke-width="7" stroke-linecap="round"/></svg><h3>สื่อสร้างสรรค์</h3><p>เล่าเรื่องยากให้เข้าใจง่าย ด้วยภาพ แอนิเมชัน และสื่อดิจิทัล</p></div>
- </div></div></section>
+ <article class="d1"><div class="k">DM</div><h3>คณิตศาสตร์ดิจิทัล</h3><p>เรียนคณิต<br>ควบคู่กับ<br>การเขียนโค้ด</p><p class="n"><b>9</b> วิชา</p><img src="img/non-math.webp" alt="" loading="lazy"></article>
+ <article class="d2"><div class="k">A</div><h3>ปัญญาประดิษฐ์</h3><p>เขียนโปรแกรม<br>พื้นฐาน AI<br>และการประยุกต์ใช้</p><p class="n"><b>7</b> วิชา</p><svg viewBox="0 0 200 260" aria-hidden="true"><path d="M25 65L100 28M25 65L100 104M25 65L100 180M25 140L100 28M25 140L100 104M25 140L100 180M25 215L100 104M25 215L100 180M25 215L100 236M100 28L175 104M100 104L175 104M100 104L175 180M100 180L175 104M100 180L175 180M100 236L175 180M25 140L100 236" stroke="#8D72D8" stroke-width="3"/><g fill="#FFC94D"><circle cx="25" cy="65" r="17"/><circle cx="25" cy="215" r="17"/><circle cx="100" cy="104" r="17"/><circle cx="175" cy="104" r="17"/><circle cx="100" cy="236" r="17"/></g><g fill="#fff"><circle cx="100" cy="28" r="17"/><circle cx="25" cy="140" r="17"/><circle cx="100" cy="180" r="17"/><circle cx="175" cy="180" r="17"/></g></svg></article>
+ <article class="d3"><div class="k">C</div><h3>สื่อสร้างสรรค์</h3><p>เล่าเรื่องคณิต<br>ผ่านสื่อดิจิทัล<br>และเว็บไซต์</p><p class="n"><b>7</b> วิชา</p><img src="img/meena-draw.webp" alt="" loading="lazy"></article>
+ </div>
+ <p class="tool"><b>เครื่องมือ เช่น</b><span><i>Python · Manim · SQL ·</i> <i>JavaScript · GitHub</i></span></p></div></section>
 <section class="join" id="join"><div class="w jg"><div><h2>สนใจเรียน มาคุยกันก่อนได้</h2><p>หลักสูตร 4 ปี รับ ม.6 และ ปวช. น้องที่สนใจสมัครเรียน ถามและติดตามวันรับสมัครได้<span class="nb">ในกลุ่ม LINE</span></p><div class="bt"><a class="b b3" href="https://line.me/ti/g2/AQ_4zw2XVlAwwPy1kGgiFBbf6aKX1S0kU4y2Bg" target="_blank" rel="noopener">เข้ากลุ่ม LINE</a><a class="b b2" href="https://www.facebook.com/dmac.rmutt" target="_blank" rel="noopener">เพจ Facebook</a></div></div>
  <div class="qr"><img src="img/line-qr.webp" width="600" height="600" loading="lazy" alt="คิวอาร์โค้ดเข้ากลุ่ม LINE ของ DMAC">สแกนเข้ากลุ่ม LINE</div></div></section>
 </main>
 <footer><div class="w">คณะวิทยาศาสตร์และเทคโนโลยี มทร.ธัญบุรี</div></footer>
 <script>
-const f=x=>85-40*Math.sin((x-44)/27),L=document.getElementById('sn'),D=document.getElementById('sd');let d='';for(let x=44;x<=214;x+=3)d+=(d?'L':'M')+x+' '+f(x).toFixed(1);L.setAttribute('d',d);
-const put=t=>{const x=44+(t/30%170);D.setAttribute('cx',x);D.setAttribute('cy',f(x))};put(2600);
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(function g(t){put(t);requestAnimationFrame(g)});
 </script></body></html>
