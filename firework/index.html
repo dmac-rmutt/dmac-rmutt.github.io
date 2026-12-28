@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>พลุจากโค้ด</title>
+<meta property="og:title" content="มีพลุส่งมาให้ 🎆"><meta property="og:description" content="กดเปิดดูพลุ แล้วทำของตัวเองส่งต่อได้เลย"><meta property="og:url" content="https://dmac-rmutt.github.io/firework/"><meta name="description" content="กดเปิดดูพลุ แล้วทำของตัวเองส่งต่อได้เลย">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0B0730;color:#fff;font:17px/1.5 system-ui,'Noto Sans Thai',sans-serif;overflow-x:clip}
+#sky{height:46vh;min-height:280px;background:#040B14;touch-action:manipulation;cursor:pointer}
+.got #sky{height:68vh}#sky canvas{display:block}
+#ui{width:min(92vw,520px);margin:0 auto;padding:12px 0 36px}
+h1{font-size:24px;line-height:1.3;margin:4px 0 10px}h2{font-size:20px;margin:28px 0 6px}
+label{display:block;margin:12px 0 0}b{float:right;color:#FFC94D}
+input[type=range]{width:100%;height:36px;accent-color:#FFC94D}
+input[type=text]{width:100%;font:600 20px system-ui,'Noto Sans Thai',sans-serif;padding:10px 14px;margin-top:4px;border:2px solid #FFC94D;border-radius:14px;background:#1B1040;color:#fff}
+button{font:600 17px system-ui,'Noto Sans Thai',sans-serif;min-height:46px;padding:9px 18px;margin:10px 6px 0 0;border:0;border-radius:14px;background:#FFC94D;color:#1B1040}
+.pre button{background:#2C1D66;color:#fff}#send{width:100%;min-height:56px;font-size:19px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+p{margin:6px 0}pre{overflow-x:auto;background:#1B1040;border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
+</style></head><body>
+<div id="sky"></div>
+<div id="ui"><h1 id="hd">พิมพ์คำอวยพร แล้วส่งพลุให้เพื่อน</h1>
+<label for="w">พลุเป็นคำว่า</label><input type="text" id="w" maxlength="24" value="Happy New Year" autocomplete="off">
+<div class="pre"><button>Happy New Year</button><button>สวัสดีปีใหม่</button><button>2570</button><button>❤</button></div>
+<button id="send">คัดลอกลิงก์ส่งให้เพื่อน</button><p id="lk" hidden></p>
+<h2>ลองปรับพลุ</h2>
+<label for="g">แรงโน้มถ่วง <b id="vg"></b></label><input type="range" id="g" min="0" max="0.2" step="0.01" value="0.01">
+<label for="d">ความเร็วที่เหลือ (1 คือไม่มีแรงต้านอากาศ) <b id="vd"></b></label><input type="range" id="d" min="0.9" max="1" step="0.01" value="0.97">
+<label for="h">สี <b id="vh"></b></label><input type="range" id="h" min="0" max="360" step="1" value="330">
+<button id="go">จุดพลุ</button><button id="re">กลับค่าเดิม</button>
+<h2>เอาโค้ดไปเล่นต่อ</h2><p>โค้ดนี้เปลี่ยนตามค่าที่ปรับไว้ข้างบน เปิด editor.p5js.org ลบโค้ดเดิม วางโค้ดนี้ แล้วกดปุ่มเล่น</p>
+<button id="cp">คัดลอกโค้ด</button><pre id="code"></pre></div>
+<script type="text/plain" id="src">// พลุจากโค้ด โดย DMAC มทร.ธัญบุรี
+// วิธีเล่น: เปิด editor.p5js.org ลบโค้ดเดิม วางโค้ดนี้แทน แล้วกดปุ่มเล่น
+// แตะหรือคลิกบนจอเพื่อจุดพลุ
+
+// ลองเปลี่ยนตรงนี้ก่อน
+let word = "Happy\nNew Year";  // คำที่อยากให้พลุเป็น ใช้ \n เพื่อขึ้นบรรทัดใหม่
+let g = 0.01;         // แรงโน้มถ่วง ลองใส่ 0.2
+let drag = 0.97;      // ความเร็วที่เหลือในแต่ละเฟรม ลองใส่ 1 (ไม่มีแรงต้าน)
+let hue1 = 330;       // สี 0 ถึง 360
+let life = 210;       // พลุอยู่นานกี่เฟรม
+
+let shape = [], dots = [];
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  colorMode(HSB, 360, 100, 100, 1);
+  makeShape();
+  background(230, 80, 8);
+  boom(width / 2, height * 0.4);
+}
+
+// วาดคำลงกระดาษที่มองไม่เห็น แล้วเก็บตำแหน่งจุดไว้
+function makeShape() {
+  let lines = word.split("\n"), pg = createGraphics(400, 200);
+  pg.pixelDensity(1);
+  pg.textAlign(CENTER, CENTER);
+  pg.textStyle(BOLD);
+  pg.textSize(100);
+  let w = max(lines.map(s => pg.textWidth(s)));
+  let size = min(160, 100 * 350 / w, 150 / lines.length);  // ย่อให้พอดีกระดาษ
+  pg.textSize(size);
+  pg.fill(0);
+  lines.forEach((s, i) => pg.text(s, 200, 100 + (i - (lines.length - 1) / 2) * size * 1.25));
+  pg.loadPixels();
+  shape = [];
+  for (let y = 0; y < 200; y += 2)
+    for (let x = 0; x < 400; x += 2)
+      if (pg.pixels[4 * (y * 400 + x) + 3] > 128) shape.push([x - 200, y - 100]);
+}
+
+function boom(x, y) {
+  let k = 0.03 * min(width / 400, 2);
+  for (let i = 0; i < 1500 && shape.length; i++) {
+    let s = random(shape);
+    dots.push({ x: x, y: y, vx: k * s[0], vy: k * s[1], c: 0.35 * s[0], age: 0 });  // v = k * shape
+  }
+}
+
+function draw() {
+  background(230, 80, 8, 0.2);
+  noStroke();
+  for (let d of dots) {
+    d.x += d.vx;            // p += v
+    d.y += d.vy;
+    d.vy += g;              // แรงโน้มถ่วง (บนจอ แกน y ชี้ลง จึงเป็นบวก)
+    d.vx *= drag;           // v *= 0.97
+    d.vy *= drag;
+    d.age++;
+    fill((hue1 + d.c + d.age * 0.4 + 360) % 360, 70, 100, 1 - d.age / life);  // สีขึ้นกับตำแหน่งและเวลา
+    circle(d.x, d.y, 3);
+  }
+  dots = dots.filter(d => d.age < life);
+}
+
+function mousePressed() {
+  boom(mouseX, mouseY);
+}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<script>
+const HOME = "https://dmac-rmutt.github.io/firework/";                     // ลิงก์ของหน้านี้ที่ใช้ส่งให้เพื่อน
+const $ = i => document.getElementById(i), DEF = { w: "Happy New Year", g: 0.01, d: 0.97, h: 330 }, LIFE = 210;
+let word = DEF.w, g = DEF.g, drag = DEF.d, hue1 = DEF.h, shape = [], dots = [], ready = false, last = 0;
+
+// คำยาวตัดเป็นไม่เกิน 3 บรรทัดตรงช่องว่าง
+function wrap(s) {
+  const a = s.split(/\s+/); if (s.length <= 8 || a.length < 2) return a.join(" ");
+  const n = Math.min(s.length <= 16 ? 2 : 3, a.length), lim = Math.max(...a.map(x => x.length), Math.ceil(s.length / n)); const out = [""];
+  for (const x of a) { const c = out.at(-1); if (!c) out[out.length - 1] = x; else if ((c + " " + x).length <= lim || out.length === n) out[out.length - 1] += " " + x; else out.push(x); }
+  return out.join("\n");
+}
+// คำในลิงก์: #p- ตามด้วยรหัสตัวอักษรฐานสิบหก ตัวละ 4 หลัก
+const enc = s => "#p-" + [...Array(s.length).keys()].map(i => s.charCodeAt(i).toString(16).padStart(4, "0")).join("");
+const dec = h => /^#p-([0-9a-f]{4}){1,24}$/.test(h) ? h.slice(3).match(/.{4}/g).map(x => String.fromCharCode(parseInt(x, 16))).join("").trim() : "";
+
+function makeShape() {
+  const lines = wrap(word).split("\n"), pg = createGraphics(400, 200); shape = [];
+  pg.pixelDensity(1); pg.textAlign(CENTER, CENTER); pg.textStyle(BOLD); pg.textSize(100);
+  const size = min(160, 100 * 350 / max(lines.map(s => pg.textWidth(s))), 150 / lines.length);
+  pg.textSize(size); pg.fill(0);
+  lines.forEach((s, i) => pg.text(s, 200, 100 + (i - (lines.length - 1) / 2) * size * 1.25));
+  pg.loadPixels();
+  for (let y = 0; y < 200; y += 2) for (let x = 0; x < 400; x += 2)
+    if (pg.pixels[4 * (y * 400 + x) + 3] > 128) shape.push([x - 200, y - 100]);
+  pg.remove();
+}
+function boom(x, y) {
+  const k = 0.03 * min(width / 400, 2);
+  if (dots.length > 4500) dots.splice(0, 1500);
+  for (let i = 0; i < 1500 && shape.length; i++) { const s = random(shape); dots.push({ x, y, vx: k * s[0], vy: k * s[1], c: 0.35 * s[0], age: 0 }); }
+  last = millis();
+}
+const mid = () => boom(width / 2, height * 0.45);
+function setup() {
+  createCanvas($("sky").clientWidth, $("sky").clientHeight).parent("sky");
+  colorMode(HSB, 360, 100, 100, 1); background(230, 80, 8);
+  ready = true; makeShape(); mid();
+}
+function windowResized() { resizeCanvas($("sky").clientWidth, $("sky").clientHeight); background(230, 80, 8); }
+function draw() {
+  background(230, 80, 8, 0.2); noStroke();
+  for (const p of dots) {
+    p.x += p.vx; p.y += p.vy; p.vy += g; p.vx *= drag; p.vy *= drag; p.age++;
+    fill((hue1 + p.c + p.age * 0.4 + 360) % 360, 70, 100, 1 - p.age / LIFE); circle(p.x, p.y, 3);
+  }
+  dots = dots.filter(p => p.age < LIFE);
+  if (!dots.length && millis() - last > 4000 && !matchMedia("(prefers-reduced-motion: reduce)").matches) mid();
+}
+function sync() {
+  word = $("w").value.trim() || DEF.w; g = +$("g").value; drag = +$("d").value; hue1 = +$("h").value;
+  $("vg").textContent = g.toFixed(2); $("vd").textContent = drag.toFixed(2); $("vh").textContent = hue1; $("lk").hidden = true;
+  $("code").textContent = $("src").textContent.trim()
+    .replace(/let word = ".*?";/, () => "let word = " + JSON.stringify(wrap(word)) + ";")
+    .replace(/let g = [\d.]+;/, "let g = " + g + ";").replace(/let drag = [\d.]+;/, "let drag = " + drag + ";").replace(/let hue1 = \d+;/, "let hue1 = " + hue1 + ";");
+}
+let timer;
+$("w").oninput = () => { sync(); clearTimeout(timer); timer = setTimeout(() => { if (ready) { makeShape(); dots = []; mid(); } }, 350); };
+for (const i of ["g", "d", "h"]) { $(i).oninput = sync; $(i).onchange = () => ready && mid(); }
+document.querySelectorAll(".pre button").forEach(b => b.onclick = () => { $("w").value = b.textContent; $("w").oninput(); });
+$("go").onclick = () => { if (ready) { scrollTo({ top: 0 }); mid(); } };
+$("re").onclick = () => { for (const k in DEF) $(k).value = DEF[k]; $("w").oninput(); };
+$("sky").addEventListener("pointerdown", e => { const r = $("sky").getBoundingClientRect(); if (ready) boom(e.clientX - r.left, e.clientY - r.top); });
+async function copy(text, btn, box) {
+  const old = btn.dataset.t ??= btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = "คัดลอกแล้ว ไปวางในแชตได้เลย"; }
+  catch { box.hidden = false; getSelection().selectAllChildren(box); btn.textContent = "กดค้างที่ข้อความแล้วคัดลอก"; }
+  setTimeout(() => btn.textContent = old, 2800);
+}
+$("cp").onclick = () => copy($("code").textContent, $("cp"), $("code"));
+$("send").onclick = () => { const t = "มีพลุส่งมาให้ 🎆 กดเปิดดูได้เลย " + HOME + enc(word); $("lk").textContent = t; copy(t, $("send"), $("lk")); };
+function fromLink() {
+  const m = dec(location.hash); if (!m) return;
+  $("w").value = m; document.body.classList.add("got"); $("hd").textContent = "มีคนส่งพลุนี้มาให้ ทำส่งต่อได้เลย";
+  if (ready) windowResized(); $("w").oninput();
+}
+sync(); fromLink(); addEventListener("hashchange", fromLink);
+</script></body></html>

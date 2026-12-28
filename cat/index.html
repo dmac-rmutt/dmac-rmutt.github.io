@@ -1,0 +1,210 @@
+<!DOCTYPE html><html lang=th><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>แมวอวกาศจากสมการ</title>
+<meta property="og:title" content="แมวอวกาศจากสมการ"><meta property="og:description" content="แมวทั้งตัวทำจากสมการ ลองเปลี่ยนตัวเลขแล้วดูหู"><meta property="og:url" content="https://dmac-rmutt.github.io/cat/"><meta name="description" content="แมวทั้งตัวทำจากสมการ ลองเปลี่ยนตัวเลขแล้วดูหู">
+<!-- แมวอวกาศจากสมการ โดย DMAC มทร.ธัญบุรี
+     แมวทั้งตัวไม่มีรูปวาดและไม่มีโมเดล 3 มิติ มีแต่สูตรระยะทางในฟังก์ชัน map() -->
+<style>html,body{margin:0;height:100%;background:#0B0730;color:#fff;font-family:system-ui,'Noto Sans Thai',sans-serif}body{display:flex;flex-direction:column;align-items:center}canvas{height:62vh;aspect-ratio:3/4;max-width:100vw}#ui{width:min(92vw,460px);padding:8px 0 20px}h1{font-size:22px;margin:6px 0}label{display:block;font-size:17px;margin:8px 0}b{float:right;color:#FFC94D}input{width:100%;height:30px;accent-color:#FFC94D}button{font:600 17px system-ui;padding:12px 20px;margin-right:8px;border:0;border-radius:14px;background:#FFC94D;color:#1B1040}small{opacity:.8}</style>
+<canvas id=c></canvas>
+<div id=ui><h1>แก้ตัวเลข แล้วดูหู</h1>
+<label>หูยาว <b id=v0></b><input type=range id=s0 min=0.05 max=1.4 step=0.01></label>
+<label>โคนหู <b id=v1></b><input type=range id=s1 min=0.12 max=0.5 step=0.01></label>
+<label>ปลายหู <b id=v2></b><input type=range id=s2 min=0.03 max=0.45 step=0.01></label>
+<p><button data-k=CAT>แมว</button><button data-k=BUN>กระต่าย</button><button data-k=BEAR>หมี</button></p><small id=msg></small></div>
+<script>
+// ===== ลองเปลี่ยนตรงนี้ก่อน =====
+// ear = [หูยาว, โคนหู, ปลายหู]  fur = สีขน  suit = สีชุด  trim = สีขอบชุด  planet = สีดาว
+const PRESETS = {
+  CAT: {ear:[.62,.36,.05], earT:.42,earX:.52,tailL:1.7,eyeK:1.,strp:1.,helmR:1.55,fur:'#FF8A3C',belly:'#FFE9CF',suit:'#F4F1FF',trim:'#19C9BC',planet:'#FF5C8A',ring:'#FFD27A',sk1:'#4A35B8',sk2:'#0B0730'},
+  BUN: {ear:[1.05,.24,.17], earT:.26,earX:.36,tailL:.12,eyeK:1.,strp:0.,helmR:2.2,fur:'#F3E6F4',belly:'#FFFFFF',suit:'#FFD45C',trim:'#FF5F7E',planet:'#35B9C9',ring:'#FFF0B8',sk1:'#157A8C',sk2:'#04202F'},
+  BEAR: {ear:[.10,.31,.30], earT:.55,earX:.6,tailL:.12,eyeK:.82,strp:0.,helmR:1.55,fur:'#8A5232',belly:'#F0CFA0',suit:'#BFEFE2',trim:'#FF9F1C',planet:'#7C6BFF',ring:'#FFC9DD',sk1:'#B23A6E',sk2:'#2A0A2E'}
+};
+// =================================
+</script>
+<script id=fs type=x>#version 300 es
+precision highp float;out vec4 O;
+uniform vec2 R,J;uniform float T,col,flash;
+uniform vec3 camP,camT;uniform float fov;
+uniform float sEar,sEye,sFace,sBody,sTail,sHelm;
+uniform vec3 ear;      // ยาว โคน ปลาย
+uniform float earT,earX,tailL,blink,eyeK,strp,wave,helmR,smile;
+uniform vec3 fur,belly,suit,trim,planet,ring,sk1,sk2;uniform vec3 rot;uniform vec2 posn;uniform float look;
+const float PI=3.14159265;
+mat3 M;bool exact=false,nw=false;uniform float show,dim;
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/b;}
+float cap(vec3 p,vec3 a,vec3 b,float r){vec3 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.))-r;}
+float rcone(vec3 p,float r1,float r2,float h){float b=(r1-r2)/h,a=sqrt(1.-b*b);vec2 q=vec2(length(p.xz),p.y);float k=dot(q,vec2(-b,a));if(k<0.)return length(q)-r1;if(k>a*h)return length(q-vec2(0,h))-r2;return dot(q,vec2(a,b))-r1;}
+float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float tor(vec3 p,float a,float b){return length(vec2(length(p.xz)-a,p.y))-b;}
+mat2 rt(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec3 toEar(vec3 p){vec3 q=vec3(abs(p.x),p.y,p.z)-vec3(earX,.70,-.02);q.xy=rt(earT)*q.xy;return q;}
+vec2 U(vec2 a,float d,float m){return d<a.x?vec2(d,m):a;}
+// วัสดุ 1 ขน 2 หู 3 ตา 4 จมูก 5 ชุด 6 แถบ 7 ปุ่ม 8 หนวด 9 ถุงมือรองเท้า 10 แผง
+vec2 map(vec3 p){
+ vec2 r=vec2(1e3,0);
+ r=U(r,length(p)-1.,1.);
+ if(sEar>.01){vec3 q=toEar(p);q/=sEar;q.z*=1.45;r=U(r,rcone(q,ear.y,ear.z,ear.x)*.66*sEar,2.);}
+ if(sFace>.01){vec3 q=p-vec3(0,-.27,.87);q.x=abs(q.x);float d=ell(q-vec3(.135,0,0),vec3(.2,.155,.15)*sFace);r=U(r,d,11.);
+  r=U(r,ell(p-vec3(0,-.145,1.035),vec3(.085,.055,.05)*sFace),4.);
+  if(strp>.5&&!nw){for(int i=0;i<3;i++){float f=float(i)-1.;vec3 a=vec3(.36,-.27-f*.05,.88),b=vec3(.36+.56*sFace,-.25-f*.15,.80);vec3 w=vec3(abs(p.x),p.y,p.z);r=U(r,cap(w,a,b,.0085),8.);}}}
+ if(sEye>.01){vec3 q=vec3(abs(p.x),p.y,p.z)-vec3(.41,.02,.84);q.xz=rt(-.42)*q.xz;float cl=smoothstep(.72,.95,blink);q.z+=cl*.25;r=U(r,ell(q,vec3(.205,max(.26*(1.-blink),.022),.11)*sEye*eyeK),3.);}
+ if(sBody>.01){vec3 q=(p-vec3(0,-1.05,0))/sBody+vec3(0,-1.05,0);float k=sBody;
+  vec3 s=vec3(abs(q.x),q.y,q.z);
+  float b=ell(q-vec3(0,-1.62,0),vec3(.7,.74,.58));
+  b=smin(b,cap(s,vec3(.27,-2.05,0),vec3(.31,-2.42,.05),.25),.12);
+  vec3 h=q.x>0.?mix(vec3(1.02,-1.95,.28),vec3(1.32+.1*sin(T*7.),-.98,.35),wave):vec3(-1.05,-1.8+.05*sin(T*2.),.32);
+  vec3 e=q.x>0.?mix(vec3(.85,-1.62,.05),vec3(1.05,-1.62,.15),wave):vec3(-.86,-1.55,.05);
+  float sx=q.x>0.?1.:-1.;vec3 sh=vec3(sx*.5,-1.3,0);
+  float ar=smin(cap(q,sh,e,.2),cap(q,e,h,.19),.08);
+  b=smin(b,ar,.1);
+  r=U(r,b*k,5.);
+  vec3 dh=normalize(h-e);
+  r=U(r,(length(q-h-dh*.06)-.25)*k,9.);
+  r=U(r,(smin(ell(s-vec3(.32,-2.62,.13),vec3(.29,.2,.38)),1e2,.01))*k,9.);
+  vec3 c=q-h+dh*.14;float ca=dot(c,dh);r=U(r,(length(vec2(length(c-dh*ca)-.2,ca))-.055)*k,6.);
+  r=U(r,tor(s-vec3(.3,-2.42,.05),.235,.055)*k,6.);
+  r=U(r,(tor(q-vec3(0,-1.03,0),.76,.10))*k,6.);
+  r=U(r,(tor(q-vec3(0,-1.92,0),.63,.05))*k,6.);
+  vec3 bp=q-vec3(0,-1.55,-.62);r=U(r,box(bp,vec3(.5,.55,.24),.14)*k,10.);
+  vec3 pn=q-vec3(0,-1.52,.56);pn.yz=rt(-.1)*pn.yz;r=U(r,box(pn,vec3(.27,.17,.07),.05)*k,10.);
+  vec3 bt=pn-vec3(0,0,.07);bt.x-=clamp(round(bt.x/.16),-1.,1.)*.16;r=U(r,(length(bt*vec3(1,1,1.6))-.055)*.7*k,7.);
+ }
+ if(sTail>.01){ // แกนหาง: y = A sin(kx - t)
+  float d=1e3;vec3 o=vec3(-.35,-2.02,-.5);vec3 a=vec3(0);float L=tailL*sTail;vec3 q=(p-o);q.xz=rt(-.35)*q.xz;q.x=-q.x;q.xy=rt(-.42)*q.xy;
+  float x0=0.;const int N=22;vec3 pr=vec3(0,.2*sin(-T*3.),0);
+  if(exact||length(q-vec3(L*.5,0,0))<L*.5+.6){for(int i=1;i<=N;i++){float x=L*float(i)/float(N);vec3 c=vec3(x,.2*sin(3.2*x-T*3.),0);d=smin(d,cap(q,pr,c,.135),.05);pr=c;}}
+  else d=length(q-vec3(L*.5,0,0))-L*.5-.4;
+  r=U(r,d,12.);}
+ return r;}
+float mapd(vec3 p){return map(p).x;}
+vec3 nor(vec3 p){vec2 e=vec2(1,-1)*.0012;return normalize(e.xyy*mapd(p+e.xyy)+e.yyx*mapd(p+e.yyx)+e.yxy*mapd(p+e.yxy)+e.xxx*mapd(p+e.xxx));}
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}
+float shadow(vec3 ro,vec3 rd){float r=1.,t=.03;nw=true;for(int i=0;i<26;i++){float h=mapd(ro+rd*t);r=min(r,9.*h/t);t+=clamp(h,.03,.3);if(r<.01||t>5.)break;}nw=false;return smoothstep(0.,1.,r);}
+float aoF(vec3 p,vec3 n){float o=0.,s=1.;for(int i=0;i<4;i++){float h=.02+.13*float(i);o+=(h-mapd(p+n*h))*s;s*=.8;}return clamp(1.-1.25*o,0.,1.);}
+const vec3 PC=vec3(4.6,-5.2,-12.);const float PR=4.4;
+vec3 sky(vec3 rd,vec2 uv){
+ vec3 c=mix(sk2,sk1,smoothstep(-.7,.6,rd.y+.25*rd.x));
+ float n=fbm(rd*2.6+vec3(0,0,T*.01)),m=fbm(rd*5.+n*2.5);
+ c*=.42;c+=sk1*1.25*pow(smoothstep(.36,.85,n),1.5)+trim*.30*smoothstep(.5,.85,m)*smoothstep(.4,.7,n);
+ for(int k=0;k<3;k++){float s=30.+float(k)*32.;vec3 a=rd*s;vec2 g=vec2(atan(rd.x,-rd.z)*s,rd.y*s);vec2 i=floor(g),f=fract(g)-.5;float h=h1(i+float(k)*17.);if(h>.93){vec2 o=(vec2(h1(i+3.),h1(i+9.))-.5)*.6;float d=length(f-o);float tw=.65+.35*sin(T*3.+h*400.);float sz=.05+.09*h1(i+5.);c+=vec3(1.,.95,.88)*smoothstep(sz,0.,d)*tw*1.3;c+=vec3(.9,.95,1.)*tw*.5*step(.985,h)*(smoothstep(.018,0.,abs(f.x-o.x))*smoothstep(.42,0.,abs(f.y-o.y))+smoothstep(.018,0.,abs(f.y-o.y))*smoothstep(.42,0.,abs(f.x-o.x)));}}
+ return c;}
+const vec3 LD=normalize(vec3(-.55,.75,.7));
+vec3 world(vec3 ro,vec3 rd,vec2 uv){
+ vec3 c=sky(rd,uv);
+ vec3 oc=ro-PC;float b=dot(oc,rd),q=dot(oc,oc)-PR*PR,h=b*b-q;float tp=1e5;
+ vec3 pl=normalize(vec3(.35,.9,.35));
+ float tr=-dot(oc,pl)/dot(rd,pl);vec3 rp=oc+rd*tr;float rl=length(rp);
+ vec4 rg=vec4(0);if(tr>0.&&rl>PR*1.3&&rl<PR*2.05){float u=(rl-PR*1.3)/(PR*.75);float bd=.55+.45*sin(u*34.+2.*sin(u*11.));float sh=1.;float bb=dot(rp,LD);if(bb<0.&&length(rp-LD*bb)<PR)sh=.18;rg=vec4(mix(ring,planet,.25*bd)*(.6+.5*bd)*sh,smoothstep(0.,.05,u)*smoothstep(1.,.92,u)*(.55+.4*bd));}
+ if(h>0.){tp=-b-sqrt(h);vec3 n=(oc+rd*tp)/PR;float y=dot(n,pl);float bn=sin(y*13.+2.2*fbm(n*3.+T*.02));vec3 pc=mix(planet,planet*planet*1.1,.35+.3*bn);pc=mix(pc,ring,.22*smoothstep(.5,1.,sin(y*7.+1.)));float df=clamp(dot(n,LD)*.9+.12,0.,1.);float fr=pow(1.-max(dot(n,-rd),0.),3.);vec3 k=pc*(df*1.25+.07)+sk1*fr*1.6*(df+.25)+ring*fr*.5*df;
+  vec3 s0=oc+rd*tp;float ts=-dot(s0,pl)/dot(LD,pl);float sr=length(s0+LD*ts);if(ts>0.&&sr>PR*1.3&&sr<PR*2.05)k*=.55;
+  c=mix(c,k,smoothstep(0.,.25,h));}
+ else{float g=sqrt(max(q+PR*PR-b*b,0.))-PR;c+=planet*.35*exp(-g*2.2);}
+ if(tr>0.&&(tr<tp||tp>9e4))c=mix(c,rg.rgb,rg.a);
+ return c;}
+vec3 env(vec3 d){ // สตูดิโอ: ไฟนุ่มสองดวง
+ vec3 c=mix(sk2*.6,sk1*1.3,smoothstep(-.6,.9,d.y));
+ vec3 a=normalize(vec3(-.6,.65,.75));vec3 u=normalize(cross(a,vec3(0,1,0))),v=cross(u,a);vec2 q=vec2(dot(d,u),dot(d,v))/max(dot(d,a),.001);
+ if(dot(d,a)>0.)c+=vec3(1.,.97,.92)*3.*smoothstep(.36,.30,max(abs(q.x),abs(q.y)*1.));
+ c+=trim*1.1*smoothstep(.8,.95,dot(d,normalize(vec3(.95,.1,.1))));
+ return c;}
+void main(){
+ M=mat3(1);{vec3 r=rot;mat3 a=mat3(cos(r.y),0,-sin(r.y),0,1,0,sin(r.y),0,cos(r.y)),b=mat3(1,0,0,0,cos(r.x),sin(r.x),0,-sin(r.x),cos(r.x)),c=mat3(cos(r.z),sin(r.z),0,-sin(r.z),cos(r.z),0,0,0,1);M=c*a*b;}
+ vec2 uv=(2.*(gl_FragCoord.xy+J)-R)/R.x;
+ vec3 f=normalize(camT-camP),rr=normalize(cross(f,vec3(0,1,0))),up=cross(rr,f);vec3 rdw=normalize(f*fov+uv.x*rr+uv.y*up);
+ vec3 off=vec3(posn,0);vec3 ro=transpose(M)*(camP-off),rd=transpose(M)*rdw;
+ vec3 bg;
+ if(col>.001)bg=world(camP,rdw,uv);
+ if(col<.999){ // เส้นชั้นระยะทางของสมการ บนระนาบ z = 0
+  float tz=-ro.z/rd.z;vec3 p=ro+rd*tz;exact=true;float d=tz>0.?mapd(p):9.;exact=false;
+  vec3 b=mix(vec3(.045,.03,.13),vec3(.10,.065,.27),smoothstep(3.5,0.,d));
+  float w=fwidth(d);float l=abs(fract(d*5.-T*.5)-.5)/5.;float ln=smoothstep(w*2.2,w*.6,abs(l-.1)*1.);
+  float a=exp(-d*.75);b+=mix(vec3(.35,.25,1.),vec3(1.,.55,.3),smoothstep(1.2,0.,d))*ln*a*1.0;
+  b+=vec3(1.,.6,.3)*exp(-abs(d)*9.)*.5;
+  bg=mix(b,bg,col);}
+ vec3 c=bg;
+ // แมว
+ float t=0.,m=0.;bool hit=false;
+ {vec3 cc=vec3(0,-.6,0);float br=3.4;vec3 oc=ro-cc;float b=dot(oc,rd),h=b*b-dot(oc,oc)+br*br;
+ if(h>0.&&show>.5){float t1=-b+sqrt(h);t=max(0.,-b-sqrt(h));for(int i=0;i<110;i++){vec2 q=map(ro+rd*t);if(q.x<.0009*t*.6){m=q.y;hit=true;break;}t+=q.x*.92;if(t>t1)break;}}}
+ vec3 L=transpose(M)*LD,L2=transpose(M)*normalize(vec3(.9,.25,-.55)),L3=transpose(M)*normalize(vec3(-.9,-.1,-.6)),UPw=transpose(M)*vec3(0,1,0);
+ if(hit){
+  vec3 p=ro+rd*t,n=nor(p);vec3 al=fur;float rough=1.,sp=.1,mo=0.;bool fu=false;
+  if(m==1.||m==2.||m==11.||m==12.){fu=true;
+   if(m==1.){float bl=smoothstep(.10,-.10,length((p.xy-vec2(0,-.52))/vec2(1.05,.8))-.62)*smoothstep(0.,.3,p.z);al=mix(fur,belly,bl);
+    if(strp>.5){for(int k=-1;k<=1;k++){float x=p.x-float(k)*.2;float y0=.52-.0*float(k)+abs(float(k))*.06;al=mix(al,fur*fur*.42,smoothstep(.02,-.02,abs(x)-.062*smoothstep(y0,.86,p.y))*smoothstep(y0-.02,y0+.05,p.y)*step(0.,p.z+.5));}
+     for(int k=0;k<2;k++){float yy=-.02-.24*float(k);al=mix(al,fur*fur*.42,smoothstep(.02,-.02,abs(p.y-yy-.10*(abs(p.x)-.9))-.05*smoothstep(.72,.95,abs(p.x)))*smoothstep(.5,.2,p.z));}}
+    float ck=length((vec3(abs(p.x),p.y,p.z)-vec3(.68,-.27,.68))*vec3(1,1.5,1));al=mix(al,vec3(1.,.32,.34),.62*smoothstep(.24,.05,ck)*sFace);
+    if(sFace>.5){}}
+   if(m==11.){al=belly;}
+   if(m==2.){vec3 q=toEar(p)/sEar;float w=mix(ear.y,ear.z,clamp(q.y/ear.x,0.,1.));float inn=smoothstep(.04,-.05,abs(q.x)-w*.6)*smoothstep(.0,.08,q.z)*smoothstep(-.1,.05,q.y)*smoothstep(ear.x+ear.z*.3,ear.x*.72,q.y);al=mix(al,vec3(1.,.42,.44),inn*.9);}
+   if(m==12.){if(strp>.5)al=mix(al,fur*fur*.42,smoothstep(.55,.75,sin(length(p.xz-vec2(-.35,-.5))*9.)));}
+   // ขนละเอียด
+   vec3 g=vec3(ns(p*46.),ns(p*46.+9.),ns(p*46.+21.))-.5;n=normalize(n+g*.11);al*=.86+.28*ns(p*vec3(70.,34.,70.));sp=.05;}
+  if(m==3.){al=vec3(.018,.012,.03);sp=1.;rough=0.;}
+  if(m==4.){al=vec3(.95,.30,.36);sp=.6;rough=.3;}
+  if(m==5.){al=suit;float s=smoothstep(.012,.0,abs(p.x))*step(p.y,-1.7);al*=1.-.35*s;n=normalize(n+(vec3(ns(p*90.),ns(p*90.+5.),ns(p*90.+8.))-.5)*.10);sp=.14;}
+  if(m==6.){al=trim;sp=.55;rough=.35;}
+  if(m==7.){float k=round((p.x)/.16);al=k<-.5?vec3(1.,.25,.3):k>.5?vec3(.2,.85,.7):vec3(1.,.75,.2);al*=1.35;sp=.8;rough=.2;}
+  if(m==8.){al=vec3(.98);}
+  if(m==9.){al=mix(trim,vec3(1.),.0)*.92;sp=.25;rough=.6;}
+  if(m==10.){al=mix(suit,vec3(.55,.56,.72),.5);sp=.4;rough=.4;}
+  // ปาก y = -|sin x|
+  if((m==1.||m==11.)&&sFace>.5&&p.z>.5){float x=p.x/.1;float yy=-.245-.075*abs(sin(clamp(x,-PI,PI)*1.));float d=abs(p.y-yy)/sqrt(1.+pow(.075/.1*cos(x),2.));if(abs(x)<PI*.98)mo=smoothstep(.026,.012,d);al=mix(al,vec3(.16,.05,.10),mo);}
+  // ตาปิด: เส้นโค้งยิ้มบนขน
+  if(m==1.&&sEye>.5&&blink>.72&&p.z>0.){vec3 q=vec3(abs(p.x),p.y,p.z)-vec3(.41,.02,.84);q.xz=rt(-.42)*q.xz;float yy=.055-2.6*q.x*q.x;float d=abs(q.y-yy)/sqrt(1.+27.*q.x*q.x);float k=smoothstep(.034,.020,d)*smoothstep(.20,.18,abs(q.x))*smoothstep(.72,.95,blink);al=mix(al,vec3(.05,.025,.06),k);mo=max(mo,k);}
+  vec3 clay=vec3(.46,.42,.58);if(m==3.)clay=vec3(.10,.08,.2);if(m==4.)clay=vec3(.5,.45,.7);if(m==6.||m==9.||m==7.)clay*=.72;
+  clay=mix(clay,vec3(.16,.10,.32),mo);
+  al=mix(clay,al,col);
+  float ao=aoF(p,n),df=max(dot(n,L),0.),sh=df>0.?shadow(p+n*.01,L):0.,wr=max((dot(n,L)+.45)/1.45,0.);
+  vec3 rf=reflect(rd,n);float fr=pow(clamp(1.+dot(n,rd),0.,1.),fu?2.6:5.);
+  vec3 key=vec3(1.,.93,.82)*2.15,amb=mix(vec3(.42,.38,.62),sk1*1.5+.16,col);
+  vec3 lin=key*df*sh+ (fu?vec3(.55,.28,.2)*.55*(wr-df)*ao:vec3(0));
+  lin+=amb*(.55+.45*dot(n,UPw))*ao*1.05+vec3(.30,.24,.40)*ao*.5;
+  c=al*lin;
+  float r1=pow(max(dot(n,L2),0.),1.6)*pow(clamp(1.+dot(n,rd),0.,1.),1.3),r2=pow(max(dot(n,L3),0.),1.6)*pow(clamp(1.+dot(n,rd),0.,1.),1.3);
+  c+=(mix(vec3(1.,.5,.3),trim*1.2+.1,col)*r1*2.6+mix(vec3(.4,.3,1.),mix(sk1,vec3(1.,.4,.7),.4)*1.6,col)*r2*2.)*ao*(.35+al*.9);
+  if(fu)c+=al*fr*.55*ao*(lin*.5+.2);
+  if(m!=3.){vec3 hv=normalize(L-rd);float pw=mix(260.,18.,rough);c+=vec3(1.,.96,.9)*sp*pow(max(dot(n,hv),0.),pw)*df*sh*mix(5.,1.2,rough);
+   vec3 e=env(M*rf);c+=e*sp*(.04+.6*fr)*ao*(1.-rough*.6);}
+  else{ // ตาแก้ว
+   vec3 q=vec3(abs(p.x),p.y,p.z)-vec3(.41,.02,.84);q.xz=rt(-.42)*q.xz;q/=eyeK;
+   float s=p.x>0.?1.:-1.;vec2 e=q.xy/vec2(.205,.26);vec2 es=vec2(e.x*s,e.y);
+   vec3 iris=mix(vec3(.10,.05,.18),trim*.75+vec3(.05),smoothstep(.35,-1.,e.y));iris=mix(iris,vec3(.012,.008,.02),smoothstep(.68,.58,length(e-vec2(0,.06))));iris=mix(iris,vec3(.01),smoothstep(.86,.98,length(e)));
+   c=mix(clay*.3,iris*(.55+.7*ao),col);
+   if(blink<.4){c+=vec3(1.)*smoothstep(.31,.25,length((es-vec2(-.30,.40))*vec2(.85,1.)))*1.1;c+=vec3(1.)*smoothstep(.15,.11,length((es-vec2(.33,-.34))*vec2(.85,1.)))*.8;}
+   c+=env(M*rf)*(.05+.5*pow(clamp(1.+dot(n,rd),0.,1.),4.))*.6;}
+ }
+ // หมวกแก้ว
+ if(sHelm>.01&&show>.5){vec3 oc=ro-vec3(0,.12,0);float rH=helmR*sHelm;oc.y/=max(1.,helmR/1.55*.96);vec3 rq=rd;rq.y/=max(1.,helmR/1.55*.96);float hx=min(rH,1.56*sHelm);
+  float A=dot(rq,rq),b=dot(oc,rq)/A,h=b*b-(dot(oc,oc)-hx*hx)/A;
+  if(h>0.){float s=sqrt(h),ta=-b-s,tb=-b+s;
+   for(int k=0;k<2;k++){float th=k==0?tb:ta;if(hit&&th>t)continue;vec3 p=ro+rd*th;if(p.y<-1.06)continue;vec3 n=normalize(oc+rq*th);if(k==0)n=-n;float fr=pow(1.-abs(dot(n,normalize(rq))),k==0?4.:3.2);vec3 e=env(M*reflect(rd,n));
+    c=mix(c,mix(vec3(.75,.8,1.),sk1*2.+.25,col),fr*(k==0?.22:.5));c+=e*(k==0?.03:.055+.55*fr)*mix(.7,1.,col);}
+  }}
+ c*=dim;c+=flash*vec3(1.,.95,.85);
+ c*=1.-.16*dot(uv*vec2(1.,.55),uv*vec2(1.,.55));
+ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+ c=pow(clamp(c,0.,1.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.22);
+ c+=(h1(gl_FragCoord.xy)-.5)/255.;
+ O=vec4(c,1);}
+</script>
+<script>
+const BASE={"show": 1.0, "dim": 1.0, "J": [0.0, 0.0], "T": 1.0, "col": 1.0, "flash": 0.0, "camP": [0, -0.55, 8.6], "camT": [0, -0.72, 0], "fov": 2.6, "sEar": 1.0, "sEye": 1.0, "sFace": 1.0, "sBody": 1.0, "sTail": 1.0, "sHelm": 1.0, "blink": 0.0, "wave": 1.0, "smile": 1.0, "rot": [0.0, 0.0, 0.0], "posn": [0.0, 0.0], "look": 0.0};
+const hx=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2),$=i=>document.getElementById(i);
+const cv=$('c'),gl=cv.getContext('webgl2');let cur={},scale=.5,last=0,slow=0;
+function pick(k){cur={};for(const n in PRESETS[k]){const v=PRESETS[k][n];cur[n]=typeof v=='string'?hx(v):Array.isArray(v)?[...v]:v}show()}
+function show(){for(let i=0;i<3;i++){$('s'+i).value=cur.ear[i];$('v'+i).textContent=cur.ear[i].toFixed(2)}}
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
+if(!gl)$('msg').textContent='เครื่องนี้เปิดภาพ 3 มิติในเบราว์เซอร์ไม่ได้ ลองเปิดด้วย Chrome รุ่นใหม่';
+else{const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,$('fs').textContent.trim()));gl.linkProgram(P);gl.useProgram(P);
+const U=(k,v)=>{const l=gl.getUniformLocation(P,k);if(l)Array.isArray(v)?gl['uniform'+v.length+'fv'](l,v):gl.uniform1f(l,v)};
+pick('CAT');
+for(let i=0;i<3;i++)$('s'+i).oninput=e=>{cur.ear[i]=+e.target.value;cur.ear[0]=Math.max(cur.ear[0],Math.abs(cur.ear[1]-cur.ear[2])+.03);cur.helmR=Math.max(1.55,1.12+cur.ear[0]);show()};
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>pick(b.dataset.k));
+function frame(ms){const t=ms/1000,dt=ms-last;last=ms;if(dt>70&&++slow>4&&scale>.22){scale*=.8;slow=0}
+ const w=Math.round(cv.clientWidth*scale*Math.min(2,devicePixelRatio)),h=Math.round(cv.clientHeight*scale*Math.min(2,devicePixelRatio));if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+ gl.viewport(0,0,w,h);const u={...BASE,...cur,T:t,rot:[.03,.25*Math.sin(t*.8),.03*Math.sin(t*1.4)],blink:Math.max(0,1-Math.abs(t%3.4-1.7)/.1)};for(const k in u)U(k,u[k]);gl.uniform2f(gl.getUniformLocation(P,'R'),w,h);gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame)}
+requestAnimationFrame(frame)}
+</script></html>
