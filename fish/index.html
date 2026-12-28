@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตู้ปลาขนฟู DMAC</title>
+<meta property="og:title" content="ตู้ปลาขนฟู DMAC"><meta property="og:description" content="แต่งบ้านให้น้องปลาขนฟู ปั้นด้วยคณิตศาสตร์และโค้ดทั้งตู้"><meta property="og:url" content="https://dmac-rmutt.github.io/fish/"><meta property="og:image" content="https://dmac-rmutt.github.io/fish/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="description" content="แต่งบ้านให้น้องปลาขนฟู ปั้นด้วยคณิตศาสตร์และโค้ดทั้งตู้">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fff8ee;--ink:#33265c;--soft:#efe4f4;--violet:#6a4bc4;--orange:#ff8a3d;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#4fb9c9;color:var(--ink);font:500 16px/1.4 Mali,'Noto Sans Thai',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;min-height:44px;border-radius:14px;background:var(--soft);padding:6px 12px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+button[aria-pressed=true]{background:var(--violet);color:#fff}
+#title{position:fixed;left:18px;top:6px;color:#fff;pointer-events:none;text-shadow:0 0 14px #2b1c5a99,0 1px 5px #2b1c5a77}
+#title h1{font-size:clamp(24px,5vw,38px);line-height:1.5;margin:0;font-weight:700}
+#title p{margin:8px 0 0;font-size:15px}
+#dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:7px;border-radius:24px;background:var(--paper);box-shadow:0 8px 28px #2b1c5a44;max-width:calc(100vw - 16px)}
+#dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:68px;height:62px;padding:2px;font-size:14px;border-radius:18px;background:none;white-space:nowrap}
+#dock button[aria-pressed=true]{background:var(--violet)}
+#dock svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#panel{position:fixed;right:16px;top:16px;width:310px;max-height:calc(100% - 124px);overflow:auto;background:var(--paper);border-radius:26px;padding:0 16px 16px;box-shadow:0 10px 34px #2b1c5a44;scrollbar-width:thin}
+#panel[hidden]{display:none}
+#panel h2{font-size:17px;margin:14px 0 7px;font-weight:700}#panel h2:first-of-type{margin-top:4px}#bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;background:var(--paper);margin:0 -16px;padding:8px 8px 4px 16px;font-size:19px;font-weight:700}
+#x{width:44px;padding:0;background:none;font-size:24px}#views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#views button{padding:4px;font-size:15px;line-height:1.25}
+.kind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kind button{padding:5px 2px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px}
+.kind canvas{position:static;width:54px;height:42px;touch-action:auto;pointer-events:none}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>button{flex:1}
+#count{flex:1;text-align:center;font-weight:700}
+.step>button{flex:0 0 52px;font-size:24px;line-height:1}
+.sw{flex:0 0 40px!important;width:40px;height:44px;padding:0;background:none!important;position:relative}
+.sw i{display:block;width:34px;height:34px;margin:auto;border-radius:50%;box-shadow:inset 0 -5px 8px #0002}
+.sw[aria-pressed=true] i{outline:3px solid var(--violet);outline-offset:2px}
+.pick{flex:1;display:flex;align-items:center;gap:8px;font-size:15px}.pick input{width:46px;height:44px;border:0;padding:0;background:none}
+#who{position:fixed;left:0;top:0;pointer-events:none;background:var(--paper);border-radius:14px;padding:3px 12px;font-weight:700;font-size:15px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#tip{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);color:#fff;font-weight:600;background:#33265cd9;border-radius:16px;padding:7px 16px;text-align:center;width:max-content;max-width:min(92vw,560px);text-wrap:balance;pointer-events:none;transition:opacity .5s}
+#drop{position:fixed;left:50%;bottom:calc(172px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--orange);color:#33160a;box-shadow:0 6px 18px #0003}#drop[hidden]{display:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#4fb9c9;color:#fff;font-size:22px;font-weight:700;transition:opacity .6s;text-align:center;padding:20px}
+body.clean #title,body.clean #dock,body.clean #panel,body.clean #tip,body.clean #who,body.clean #drop{display:none}
+@media(max-width:700px){#panel{right:8px;left:8px;width:auto;top:auto;bottom:calc(98px + env(safe-area-inset-bottom));max-height:44vh}#dock button{width:62px}.kind{grid-template-columns:repeat(7,minmax(88px,1fr));overflow-x:auto}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="ตู้ปลา 3 มิติ"></canvas>
+<div id="title"><h1>ตู้ปลาขนฟู</h1><p>ปั้นด้วยคณิตศาสตร์และโค้ด โดย DMAC</p></div>
+<div id="who"></div><div id="tip"></div><button id="drop" hidden>เก็บชิ้นนี้ออก</button>
+<div id="panel" hidden><div id="bar">แต่งตู้<button id="x" aria-label="ปิด">×</button></div>
+<h2>น้องปลาในตู้</h2><div class="kind" id="kinds"></div>
+<div class="row step" style="margin-top:8px"><button id="less" aria-label="ลดปลา">−</button><span id="count"></span><button id="more" aria-label="เพิ่มปลา">+</button></div>
+<h2 id="cname">สี</h2><div class="row" id="sw"></div>
+<div class="row"><label class="pick"><input type="color" id="ca">สีตัว</label><label class="pick"><input type="color" id="cb">สีครีบ</label></div>
+<div class="row"><button id="all">ใช้สีนี้ทั้งกลุ่ม</button></div>
+<h2>เพิ่มของแต่งบ้าน</h2><div class="row" id="items"></div>
+<h2>สีน้ำ</h2><div class="row" id="moods"></div>
+<h2>กระแสน้ำ</h2><input type="range" id="flow" min="0" max="2" step="0.05" value="1" aria-label="กระแสน้ำ" style="width:100%;height:36px;accent-color:#6a4bc4">
+<h2>มุมมอง</h2><div class="row" id="views"><button id="home">เห็นทั้งตู้</button><button id="follow">ตามปลา</button><button id="slow" aria-pressed="false">เล่นช้า</button><button id="clean">ซ่อนปุ่ม</button><button id="smooth">เกลี่ยทราย</button><button id="reset">เริ่มใหม่</button></div>
+</div>
+<nav id="dock">
+<button data-t="hand" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7-3 0-4.5-1.5-6-4l-2-3.5c-.8-1.5 1-2.5 2-1.300L8 15"/></svg>ลูบ/ย้าย</button>
+<button data-t="food" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 3h10l-1 7H8zM9 14v.1M14 14v.1M11.5 17v.1M8 20v.1M15.5 20v.1"/></svg>ให้อาหาร</button>
+<button data-t="sand" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20C5 15 3 11.5 4.5 8 6 5 10 5 12 8.5 14 5 18 5 19.5 8 21 11.5 19 15 12 20z"/></svg>วาดทราย</button>
+<button id="night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10.5z"/></svg>กลางคืน</button>
+<button id="open" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>แต่งตู้</button>
+</nav>
+<div id="load">กำลังปล่อยน้องปลาลงตู้…</div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="reef.js"></script>
+</body></html>
