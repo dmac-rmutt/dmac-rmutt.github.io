@@ -91,6 +91,12 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
 @media(prefers-reduced-motion:no-preference){.win{animation:fl 6s ease-in-out infinite}.w2{animation-delay:-3s}@keyframes fl{50%{translate:0 -9px}}}
 @media(min-width:861px) and (max-width:1200px){.ls article>svg{width:32%;right:16px;bottom:20px}}
 @media(max-width:600px){footer .w{padding-right:96px}}
+.nv{position:sticky;top:0;z-index:8;background:var(--cream);box-shadow:0 3px 12px rgba(42,33,56,.16)}
+.nv .w{display:flex;justify-content:center;gap:10px;padding-top:9px;padding-bottom:9px}
+.nv a{min-height:46px;padding:4px 24px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:19px;text-decoration:none;white-space:nowrap}
+.nv a:hover{background:#FFE3B8}.nv a[aria-current]{background:var(--violet);color:#fff}
+main section[id]{scroll-margin-top:63px}
+@media(max-width:600px){.nv .w{gap:2px;padding-left:6px;padding-right:6px}.nv a{flex:1 1 auto;padding:4px 6px;font-size:clamp(15px,4.4vw,18px)}}
 .up{position:fixed;z-index:9;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--violet);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 5px 16px rgba(42,33,56,.35);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s,background .18s}
 .up.on{opacity:1;visibility:visible}.up:hover{background:#5F18C9}.up svg{width:28px}
 </style></head>
@@ -102,13 +108,14 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
   <h1><span class="nb">หลักสูตรคณิตศาสตร์ดิจิทัล</span><span class="nb">และปัญญาประดิษฐ์เพื่อสื่อสร้างสรรค์</span></h1>
   <p class="en"><b>D</b>igital <b>M</b>athematics and <span class="nb"><b>A</b>rtificial Intelligence</span> <span class="nb">for <b>C</b>reative Media</span></p>
   <p class="sl"><span class="nb">คิดแบบนักคณิต</span> <b class="nb">สร้างแบบครีเอเตอร์</b></p>
-  <div class="bt"><a class="b b1" href="#play">ลองเล่นผลงาน</a><a class="b b2" href="#join">สนใจสมัครเรียน</a></div>
+  <div class="bt"><a class="b b1" href="#play">ลองเล่นผลงาน</a><a class="b b2" href="#know">ดูคลิป 5 นาที</a><a class="b b2" href="#join">สนใจสมัครเรียน</a></div>
  </div>
  <div class="art" aria-hidden="true"><div class="sun"></div>
   <svg class="win w1" viewBox="0 0 206 150"><rect x="-8" y="-8" width="222" height="166" rx="20" fill="#fff"/><rect width="206" height="150" rx="13" fill="#ECE9F3"/><path d="M0 13A13 13 0 0 1 13 0H193A13 13 0 0 1 206 13V30H0Z" fill="#2A2138"/><circle cx="18" cy="15" r="5" fill="#FD4A30"/><circle cx="34" cy="15" r="5" fill="#FFC94D"/><circle cx="50" cy="15" r="5" fill="#4FD6A4"/><g fill="#2A2138" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="29"><text x="18" y="78">y = <tspan fill="#6A1FD6">x**2</tspan></text><text x="18" y="120"><tspan fill="#6A1FD6">plot</tspan>(x,y)</text></g></svg>
   <svg class="win w2" viewBox="0 0 206 150"><rect x="-8" y="-8" width="222" height="166" rx="20" fill="#fff"/><rect width="206" height="150" rx="13" fill="#ECE9F3"/><path d="M0 13A13 13 0 0 1 13 0H193A13 13 0 0 1 206 13V30H0Z" fill="#2A2138"/><circle cx="18" cy="15" r="5" fill="#FD4A30"/><circle cx="34" cy="15" r="5" fill="#FFC94D"/><circle cx="50" cy="15" r="5" fill="#4FD6A4"/><path d="M20 124H186M103 40V140" stroke="#7D7789" stroke-width="3.5"/><path d="M53 48Q103 200 153 48" fill="none" stroke="#6A1FD6" stroke-width="8" stroke-linecap="round"/><circle cx="103" cy="124" r="7.5" fill="#FD4A30"/></svg>
   <img class="n" src="img/non.webp" alt=""><img class="m" src="img/meena.webp" alt=""></div></div>
 </div></header>
+<nav class="nv" aria-label="ไปยังส่วนต่าง ๆ ของหน้า"><div class="w"><a href="#play">ลองเล่น</a><a href="#study">เรียนอะไร</a><a href="#know">คลิปแนะนำ</a><a href="#join">สมัครเรียน</a></div></nav>
 <main>
 <section class="play" id="play"><div class="w"><h2>ของเล่นจากคณิตและโค้ด</h2><p class="lead">ทุกชิ้นสร้างจากสมการและโปรแกรม กดเล่นได้เลย ไม่ต้องติดตั้งอะไร</p>
  <div class="cards">
@@ -116,19 +123,25 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
  <a class="c" href="firework/"><div class="im"><img src="img/firework.webp" width="900" height="675" loading="lazy" alt="พลุเป็นคำว่า Happy New Year"></div><div class="tx"><div><h3>พลุจากโค้ด</h3><p>พิมพ์คำอวยพร แล้วส่งพลุให้เพื่อน</p></div><span class="go"><svg viewBox="0 0 24 24"><path d="M5 3.5v17L20 12z" fill="#2A2138"/></svg></span></div></a>
  <a class="c" href="cat/"><div class="im"><img src="img/cat.webp" width="900" height="675" loading="lazy" alt="แมวส้มใส่ชุดอวกาศโบกมือหน้าดาวเคราะห์"></div><div class="tx"><div><h3>แมวอวกาศจากสมการ</h3><p>เปลี่ยนตัวเลข แล้วดูหูแมวเปลี่ยนรูป</p></div><span class="go"><svg viewBox="0 0 24 24"><path d="M5 3.5v17L20 12z" fill="#2A2138"/></svg></span></div></a>
  </div></div></section>
-<section class="study"><div class="w"><h2 class="pb">ที่ DMAC <b class="nb">เรียนอะไรบ้าง?</b></h2><p class="lead">หลักสูตรปริญญาตรีที่บูรณาการ <span class="nb">3 ศาสตร์อย่างลงตัว</span> <span class="nb">วิชาหลัก 23 วิชา</span></p>
+<section class="study" id="study"><div class="w"><h2 class="pb">ที่ DMAC <b class="nb">เรียนอะไรบ้าง?</b></h2><p class="lead">หลักสูตรปริญญาตรีที่บูรณาการ <span class="nb">3 ศาสตร์อย่างลงตัว</span> <span class="nb">วิชาหลัก 23 วิชา</span></p>
  <div class="ls">
  <article class="d1"><div class="k">DM</div><h3>คณิตศาสตร์ดิจิทัล</h3><p>เรียนคณิต<br>ควบคู่กับ<br>การเขียนโค้ด</p><p class="n"><b>9</b> วิชา</p><img src="img/non-math.webp" alt="" loading="lazy"></article>
  <article class="d2"><div class="k">A</div><h3>ปัญญาประดิษฐ์</h3><p>เขียนโปรแกรม<br>พื้นฐาน AI<br>และการประยุกต์ใช้</p><p class="n"><b>7</b> วิชา</p><svg viewBox="0 0 200 260" aria-hidden="true"><path d="M25 65L100 28M25 65L100 104M25 65L100 180M25 140L100 28M25 140L100 104M25 140L100 180M25 215L100 104M25 215L100 180M25 215L100 236M100 28L175 104M100 104L175 104M100 104L175 180M100 180L175 104M100 180L175 180M100 236L175 180M25 140L100 236" stroke="#8D72D8" stroke-width="3"/><g fill="#FFC94D"><circle cx="25" cy="65" r="17"/><circle cx="25" cy="215" r="17"/><circle cx="100" cy="104" r="17"/><circle cx="175" cy="104" r="17"/><circle cx="100" cy="236" r="17"/></g><g fill="#fff"><circle cx="100" cy="28" r="17"/><circle cx="25" cy="140" r="17"/><circle cx="100" cy="180" r="17"/><circle cx="175" cy="180" r="17"/></g></svg></article>
  <article class="d3"><div class="k">C</div><h3>สื่อสร้างสรรค์</h3><p>เล่าเรื่องคณิต<br>ผ่านสื่อดิจิทัล<br>และเว็บไซต์</p><p class="n"><b>7</b> วิชา</p><img src="img/meena-draw.webp" alt="" loading="lazy"></article>
  </div>
  <p class="tool"><b>เครื่องมือ เช่น</b><span><i>Python · Manim · SQL ·</i> <i>JavaScript · GitHub</i></span></p></div></section>
+<section class="know" id="know"><div class="w"><h2 class="pb">รู้จัก DMAC <b>ใน 5 นาที</b></h2><p class="lead">มีนากับนนท์พาไปดูว่าเรียนอะไร จบแล้วทำอะไร และสมัครอย่างไร</p>
+ <div class="kg"><div class="vd"><video playsinline preload="none" poster="img/intro.webp" width="1280" height="720"><source src="media/dmac-intro.mp4" type="video/mp4"></video><button class="pl" type="button" aria-label="เล่นคลิปแนะนำหลักสูตร"><svg viewBox="0 0 24 24"><path d="M6 3.5v17L20 12z" fill="#2A2138"/></svg></button></div>
+ <a class="bk" href="media/dmac-curriculum.pdf" target="_blank" rel="noopener"><span class="pg"><img src="img/book2.webp" alt="" loading="lazy"><img src="img/book.webp" alt="ปกรายละเอียดหลักสูตรฉบับย่อ" loading="lazy"></span><span class="bt2"><strong>หลักสูตรฉบับย่อ</strong><span>รายวิชาและแผนการเรียนทั้ง 4 ปี</span><span class="b b1">เปิดอ่าน PDF</span></span></a></div></div></section>
 <section class="join" id="join"><div class="w jg"><div><h2><span class="nb">สนใจเรียน</span> <span class="nb">มาคุยกันก่อนได้</span></h2><p>หลักสูตร 4 ปี รับ ม.6 และ ปวช. น้องที่สนใจสมัครเรียน ถามและติดตามวันรับสมัครได้<span class="nb">ในกลุ่ม LINE</span></p><div class="bt"><a class="b b3" href="https://line.me/ti/g2/AQ_4zw2XVlAwwPy1kGgiFBbf6aKX1S0kU4y2Bg" target="_blank" rel="noopener">เข้ากลุ่ม LINE</a><a class="b b2" href="https://www.facebook.com/dmac.rmutt" target="_blank" rel="noopener">เพจ Facebook</a></div></div>
  <div class="qr"><img src="img/line-qr.webp" width="600" height="600" loading="lazy" alt="คิวอาร์โค้ดเข้ากลุ่ม LINE ของ DMAC">สแกนเข้ากลุ่ม LINE</div></div></section>
 </main>
 <footer><div class="w">คณะวิทยาศาสตร์และเทคโนโลยี มทร.ธัญบุรี</div></footer>
 <a class="up" href="#top" aria-label="กลับขึ้นบนสุด" title="กลับขึ้นบนสุด"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 11.5 12 4.5l7 7"/></svg></a>
 <script>
-const up=document.querySelector('.up'),chk=()=>up.classList.toggle('on',scrollY>innerHeight*.8);
+const up=document.querySelector('.up'),cur=h=>document.querySelectorAll('.nv a').forEach(a=>a.hash==h?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')),chk=()=>{up.classList.toggle('on',scrollY>innerHeight*.8);if(scrollY+innerHeight>document.documentElement.scrollHeight-4)cur('#join')};
 addEventListener('scroll',chk,{passive:true});chk();
+const v=document.querySelector('.vd video'),p=document.querySelector('.pl');p.onclick=()=>{v.controls=true;p.hidden=true;v.play()};
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)cur('#'+e.target.id)}),{rootMargin:'-45% 0px -54% 0px'});
+document.querySelectorAll('#top,main section[id]').forEach(e=>io.observe(e));
 </script></body></html>
