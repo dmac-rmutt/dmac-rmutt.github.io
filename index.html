@@ -89,9 +89,12 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
 @media(max-width:1100px) and (min-width:861px){.hg{min-height:500px}.art{min-height:500px}}
 @media(max-width:860px) and (min-width:600px){.art .m{left:calc(50% - 350px)}.art .n{right:calc(50% - 370px)}.w1{left:calc(50% - 340px)}.w2{right:calc(50% - 340px)}}
 @media(prefers-reduced-motion:no-preference){.win{animation:fl 6s ease-in-out infinite}.w2{animation-delay:-3s}@keyframes fl{50%{translate:0 -9px}}}
+@media(max-width:600px){footer .w{padding-right:96px}}
+.up{position:fixed;z-index:9;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--violet);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 5px 16px rgba(42,33,56,.35);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s,background .18s}
+.up.on{opacity:1;visibility:visible}.up:hover{background:#5F18C9}.up svg{width:28px}
 </style></head>
 <body>
-<header class="hero"><div class="blob"></div><div class="w">
+<header class="hero" id="top" tabindex="-1"><div class="blob"></div><div class="w">
  <div class="logos"><img src="img/logo-rmutt.webp" alt="ตรามหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี"><img src="img/logo-sci.webp" alt="ตราคณะวิทยาศาสตร์และเทคโนโลยี"><img src="img/logo-math.webp" alt="ตราสาขาวิชาคณิตศาสตร์"><p>คณะวิทยาศาสตร์และเทคโนโลยี<br>มหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี</p></div>
  <div class="hg"><div class="ht">
   <img class="dm" src="img/dmac.webp" alt="DMAC">
@@ -123,5 +126,8 @@ footer{background:var(--ink);color:#fff;padding:26px 0 30px;font-size:17px}
  <div class="qr"><img src="img/line-qr.webp" width="600" height="600" loading="lazy" alt="คิวอาร์โค้ดเข้ากลุ่ม LINE ของ DMAC">สแกนเข้ากลุ่ม LINE</div></div></section>
 </main>
 <footer><div class="w">คณะวิทยาศาสตร์และเทคโนโลยี มทร.ธัญบุรี</div></footer>
+<a class="up" href="#top" aria-label="กลับขึ้นบนสุด" title="กลับขึ้นบนสุด"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 11.5 12 4.5l7 7"/></svg></a>
 <script>
+const up=document.querySelector('.up'),chk=()=>up.classList.toggle('on',scrollY>innerHeight*.8);
+addEventListener('scroll',chk,{passive:true});chk();
 </script></body></html>
