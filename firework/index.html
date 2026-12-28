@@ -14,7 +14,7 @@ input[type=text]{width:100%;font:600 20px system-ui,'Noto Sans Thai',sans-serif;
 button{font:600 17px system-ui,'Noto Sans Thai',sans-serif;min-height:46px;padding:9px 18px;margin:10px 6px 0 0;border:0;border-radius:14px;background:#FFC94D;color:#1B1040}
 .pre button{background:#2C1D66;color:#fff}#send{width:100%;min-height:56px;font-size:19px}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-p{margin:6px 0}pre{overflow-x:auto;background:#1B1040;border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
+p{margin:6px 0}#lk{overflow-wrap:anywhere;background:#1B1040;border-radius:14px;padding:12px 14px;font-size:15px;user-select:all;-webkit-user-select:all}button:active{filter:brightness(.85)}pre{overflow-x:auto;background:#1B1040;border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
 </style></head><body>
 <div id="sky"></div>
 <div id="ui"><h1 id="hd">พิมพ์คำอวยพร แล้วส่งพลุให้เพื่อน</h1>
@@ -159,14 +159,20 @@ document.querySelectorAll(".pre button").forEach(b => b.onclick = () => { $("w")
 $("go").onclick = () => { if (ready) { scrollTo({ top: 0 }); mid(); } };
 $("re").onclick = () => { for (const k in DEF) $(k).value = DEF[k]; $("w").oninput(); };
 $("sky").addEventListener("pointerdown", e => { const r = $("sky").getBoundingClientRect(); if (ready) boom(e.clientX - r.left, e.clientY - r.top); });
-async function copy(text, btn, box) {
-  const old = btn.dataset.t ??= btn.textContent;
-  try { await navigator.clipboard.writeText(text); btn.textContent = "คัดลอกแล้ว ไปวางในแชตได้เลย"; }
-  catch { box.hidden = false; getSelection().selectAllChildren(box); btn.textContent = "กดค้างที่ข้อความแล้วคัดลอก"; }
+// ห้ามตั้งชื่อฟังก์ชันนี้ว่า copy เพราะ p5.js มีคำสั่งชื่อ copy อยู่แล้ว และจะเขียนทับของเรา
+async function copyText(text, btn) {
+  const old = btn.dataset.t ??= btn.textContent; let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch {
+    const t = document.createElement("textarea"); t.value = text; t.readOnly = true; t.style.cssText = "position:fixed;top:0;opacity:0";
+    document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+    try { ok = document.execCommand("copy"); } catch {} t.remove();
+  }
+  btn.textContent = ok ? "คัดลอกแล้ว ไปวางในแชตได้เลย" : "กดค้างที่ข้อความด้านล่างแล้วคัดลอก";
   setTimeout(() => btn.textContent = old, 2800);
 }
-$("cp").onclick = () => copy($("code").textContent, $("cp"), $("code"));
-$("send").onclick = () => { const t = "มีพลุส่งมาให้ 🎆 กดเปิดดูได้เลย " + HOME + enc(word); $("lk").textContent = t; copy(t, $("send"), $("lk")); };
+$("cp").onclick = () => copyText($("code").textContent, $("cp"));
+$("send").onclick = () => { const t = "มีพลุส่งมาให้ 🎆 กดเปิดดูได้เลย " + HOME + enc(word); $("lk").textContent = t; $("lk").hidden = false; copyText(t, $("send")); };
 function fromLink() {
   const m = dec(location.hash); if (!m) return;
   $("w").value = m; document.body.classList.add("got"); $("hd").textContent = "มีคนส่งพลุนี้มาให้ ทำส่งต่อได้เลย";
