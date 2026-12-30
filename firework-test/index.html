@@ -21,8 +21,12 @@ button{font:600 17px system-ui,'Noto Sans Thai',sans-serif;min-height:46px;paddi
 #dmac{margin:24px 0 0;padding:16px;border-radius:14px;background:#1B1040}#dmac p{margin:0 0 12px}
 #dmac a{display:block;text-align:center;font-weight:600;padding:11px 18px;border-radius:14px;background:#2C1D66;color:#fff;text-decoration:none}
 p{margin:6px 0}#full{color:#FFC94D;font-size:15px}#lk{overflow-wrap:anywhere;background:#1B1040;border-radius:14px;padding:12px 14px;font-size:15px;user-select:all;-webkit-user-select:all}button:active{filter:brightness(.85)}pre{overflow-x:auto;background:#1B1040;border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
+#open{position:absolute;inset:0;margin:0;border-radius:0;background:#040B14;color:#fff;font-size:22px;line-height:1.5;display:none;cursor:pointer}
+#open span{display:table;margin:14px auto 0;padding:14px 26px;border-radius:16px;background:#FFC94D;color:#1B1040;animation:pop 1.2s ease-in-out infinite alternate}
+@keyframes pop{to{transform:scale(1.06)}}@media(prefers-reduced-motion:reduce){#open span{animation:none}}
+.gift #open{display:block}.gift #ui{visibility:hidden}.gift #snd{display:none}
 </style></head><body>
-<div id="top"><div id="sky"></div><button id="snd" aria-pressed="true">เสียง: เปิด</button><p id="tip">แตะท้องฟ้า จุดพลุพร้อมเสียง</p></div>
+<div id="top"><div id="sky"></div><button id="snd" aria-pressed="true">เสียง: เปิด</button><p id="tip">แตะท้องฟ้า จุดพลุพร้อมเสียง</p><button id="open">มีคนส่งพลุมาให้<span>แตะเพื่อเปิดพลุ</span></button></div>
 <div id="ui"><h1 id="hd">พิมพ์คำอวยพร แล้วส่งพลุให้เพื่อน</h1>
 <label for="w">พลุเป็นคำว่า</label><input type="text" id="w" maxlength="60" value="Happy New Year" autocomplete="off"><p id="full" hidden>ครบ 60 ตัวอักษรแล้ว พิมพ์ต่อไม่ได้</p>
 <div class="pre"><button>Happy New Year</button><button>สวัสดีปีใหม่</button><button>2570</button><button>❤</button></div>
@@ -170,7 +174,6 @@ function wake() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   if (!ac) {
     ac = new AC(); bus = ac.createDynamicsCompressor(); bus.connect(ac.destination);
-    SND.forEach((s, i) => ac.decodeAudioData(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, b => { bufs[i] = b; late(); }, () => {}));
   }
   if (ac.state === "running") late(); else ac.resume().then(late, () => {});
 }
@@ -186,6 +189,11 @@ function bang(x, v) {
   s.start(); live.push({ s, a }); s.onended = () => live = live.filter(l => l.s !== s);
   if (live.length > 5) { const o = live.shift(); o.a.gain.setTargetAtTime(0, ac.currentTime, 0.05); o.s.stop(ac.currentTime + 0.3); }
 }
+// เตรียมเสียงไว้ตั้งแต่เปิดหน้า แตะแล้วจะได้ดังทันที
+try {
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(1, 1, 44100);
+  SND.forEach((s, i) => oc.decodeAudioData(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, b => { bufs[i] = b; late(); }, () => {}));
+} catch {}
 for (const e of ["pointerup", "touchend", "click", "keydown"]) addEventListener(e, () => { if (on) wake(); }, true);
 document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : on && ac.resume().catch(() => {}); });
 $("snd").onclick = () => {
@@ -213,6 +221,7 @@ function makeShape() {
   shape = pts.map(([x, y]) => [x * k, (y - m) * k]);
 }
 function boom(x, y, v = 0.9) {
+  if (gift()) return;   // ยังไม่ได้แตะเปิด
   const k = 0.03 * min(width / 400, 2);
   if (scrollY < height) bang(x, v);   // เลื่อนลงไปอ่านโค้ดแล้ว ไม่ต้องมีเสียง
   const n = wrap(word).split("\n").length > 2 ? 2400 : 1500;   // คำยาวใช้จุดมากขึ้นให้อ่านออก
@@ -220,6 +229,14 @@ function boom(x, y, v = 0.9) {
   for (let i = 0; i < n && shape.length; i++) { const s = random(shape); dots.push({ x, y, vx: k * s[0], vy: k * s[1], c: 0.35 * s[0], age: 0 }); }
   last = millis();
 }
+const gift = () => document.body.classList.contains("gift");
+$("open").onclick = () => {
+  const t = performance.now(); if (on) wake();
+  (function go() {   // รอเสียงพร้อมไม่เกินครึ่งวินาที แล้วจุดพลุพร้อมกัน
+    if ((!on || ac && ac.state === "running" && bufs[0] && bufs[1] || performance.now() - t > 500) && (ready || performance.now() - t > 4000)) { document.body.classList.remove("gift"); if (ready) { dots = []; mid(); } }
+    else setTimeout(go, 30);
+  })();
+};
 const mid = v => boom(width / 2, height * 0.45, v);
 function setup() {
   createCanvas($("sky").clientWidth, $("sky").clientHeight).parent("sky");
@@ -266,7 +283,7 @@ $("cp").onclick = () => copyText($("code").textContent, $("cp"));
 $("send").onclick = () => { const t = "มีพลุส่งมาให้ 🎆 กดเปิดดูได้เลย " + HOME + enc(word); $("lk").textContent = t; $("lk").hidden = false; copyText(t, $("send")); };
 function fromLink() {
   const m = dec(location.hash); if (!m) return;
-  $("w").value = m; document.body.classList.add("got"); $("hd").textContent = "มีคนส่งพลุนี้มาให้ ทำส่งต่อได้เลย";
+  $("w").value = m; document.body.classList.add("got", "gift"); $("hd").textContent = "มีคนส่งพลุนี้มาให้ ทำส่งต่อได้เลย";
   if (ready) windowResized(); $("w").oninput();
 }
 sync(); fromLink(); addEventListener("hashchange", fromLink);
