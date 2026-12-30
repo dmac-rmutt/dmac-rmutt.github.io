@@ -20,11 +20,11 @@ button{font:600 17px system-ui,'Noto Sans Thai',sans-serif;min-height:46px;paddi
 @media(max-height:480px){#tip{top:20px;bottom:auto;left:16px;right:auto}}
 #dmac{margin:24px 0 0;padding:16px;border-radius:14px;background:#1B1040}#dmac p{margin:0 0 12px}
 #dmac a{display:block;text-align:center;font-weight:600;padding:11px 18px;border-radius:14px;background:#2C1D66;color:#fff;text-decoration:none}
-p{margin:6px 0}#lk{overflow-wrap:anywhere;background:#1B1040;border-radius:14px;padding:12px 14px;font-size:15px;user-select:all;-webkit-user-select:all}button:active{filter:brightness(.85)}pre{overflow-x:auto;background:#1B1040;border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
+p{margin:6px 0}#full{color:#FFC94D;font-size:15px}#lk{overflow-wrap:anywhere;background:#1B1040;border-radius:14px;padding:12px 14px;font-size:15px;user-select:all;-webkit-user-select:all}button:active{filter:brightness(.85)}pre{overflow-x:auto;background:#1B1040;border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
 </style></head><body>
 <div id="top"><div id="sky"></div><button id="snd" aria-pressed="true">เสียง: เปิด</button><p id="tip">แตะท้องฟ้า จุดพลุพร้อมเสียง</p></div>
 <div id="ui"><h1 id="hd">พิมพ์คำอวยพร แล้วส่งพลุให้เพื่อน</h1>
-<label for="w">พลุเป็นคำว่า</label><input type="text" id="w" maxlength="24" value="Happy New Year" autocomplete="off">
+<label for="w">พลุเป็นคำว่า</label><input type="text" id="w" maxlength="60" value="Happy New Year" autocomplete="off"><p id="full" hidden>ครบ 60 ตัวอักษรแล้ว พิมพ์ต่อไม่ได้</p>
 <div class="pre"><button>Happy New Year</button><button>สวัสดีปีใหม่</button><button>2570</button><button>❤</button></div>
 <button id="send">คัดลอกลิงก์ส่งให้เพื่อน</button><p id="lk" hidden></p>
 <div id="dmac"><p>พลุนี้สร้างจากคณิตและโค้ด แบบที่ได้เรียนใน DMAC มทร.ธัญบุรี</p><a href="https://dmac-rmutt.github.io/">รู้จัก DMAC</a></div>
@@ -60,14 +60,14 @@ function setup() {
 function makeShape() {
   let lines = word.split("\n"), pg = createGraphics(400, 200);
   pg.pixelDensity(1);
-  pg.textAlign(CENTER, CENTER);
+  pg.textAlign(LEFT, CENTER);
   pg.textStyle(BOLD);
   pg.textSize(100);
   let w = max(lines.map(s => pg.textWidth(s)));
   let size = min(160, 100 * 350 / w, 150 / lines.length);  // ย่อให้พอดีกระดาษ
   pg.textSize(size);
   pg.fill(0);
-  lines.forEach((s, i) => pg.text(s, 200, 100 + (i - (lines.length - 1) / 2) * size * 1.25));
+  lines.forEach((s, i) => pg.text(s, 200 - pg.textWidth(s) / 2, 100 + (i - (lines.length - 1) / 2) * size * 1.25));  // จัดกลางเอง
   pg.loadPixels();
   shape = [];
   for (let y = 0; y < 200; y += 2)
@@ -108,12 +108,29 @@ const HOME = "https://dmac-rmutt.github.io/firework/";                     // �
 const $ = i => document.getElementById(i), DEF = { w: "Happy New Year", g: 0.01, d: 0.97, h: 330 }, LIFE = 210;
 let word = DEF.w, g = DEF.g, drag = DEF.d, hue1 = DEF.h, shape = [], dots = [], ready = false, last = 0;
 
-// คำยาวตัดเป็นไม่เกิน 3 บรรทัดตรงช่องว่าง
+const MAX = 60;   // ความยาวคำอวยพรมากที่สุด
+// จัดคำเป็นไม่เกิน 4 บรรทัดให้ตัวใหญ่ที่สุด ตัดตรงช่องว่างก่อน ถ้าตัวเล็กไปมากจึงตัดระหว่างคำไทย ไม่ตัดกลางคำ
+const ruler = document.createElement("canvas").getContext("2d"), seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter("th", { granularity: "word" }) : null;
+function best(parts) {
+  ruler.font = "bold 100px sans-serif";
+  const N = parts.length, wd = (i, j) => ruler.measureText(parts.slice(i, j).join("").trim()).width || 1; let top = { size: 0 };
+  let row = Array.from({ length: N + 1 }, (_, j) => j ? { m: wd(0, j), cut: [] } : null);
+  for (let n = 1; n <= Math.min(4, N); n++) {
+    if (n > 1) row = row.map((_, j) => { let b = null; for (let i = n - 1; i < j; i++) if (row[i]) { const m = Math.max(row[i].m, wd(i, j)); if (!b || m < b.m) b = { m, cut: [...row[i].cut, i] }; } return b; });
+    const e = row[N], size = Math.min(160, 35000 / e.m, 150 / n);
+    if (size > top.size * 1.02) top = { size, text: [0, ...e.cut].map((c, k) => parts.slice(c, e.cut[k] ?? N).join("").trim()).join("\n") };
+  }
+  return top;
+}
 function wrap(s) {
-  const a = s.split(/\s+/); if (s.length <= 8 || a.length < 2) return a.join(" ");
-  const n = Math.min(s.length <= 16 ? 2 : 3, a.length), lim = Math.max(...a.map(x => x.length), Math.ceil(s.length / n)); const out = [""];
-  for (const x of a) { const c = out.at(-1); if (!c) out[out.length - 1] = x; else if ((c + " " + x).length <= lim || out.length === n) out[out.length - 1] += " " + x; else out.push(x); }
-  return out.join("\n");
+  s = s.replace(/\s+/g, " ").trim();
+  const a = best(s.match(/\S+(?: ๆ\S*)* ?/g) || [s]); if (!seg) return a.text;
+  const words = [];
+  for (const { segment: x } of seg.segment(s)) {
+    const p = words.at(-1) || "", stick = !/^[\p{L}\p{N}]/u.test(x) || /^(ๆ|นะ|คะ|ค่ะ|ครับ|จ้า|จ้ะ|จ๊ะ)$/.test(x) || x === "ใหม่" && /ปี$/.test(p) || /(ความ|การ|น้อง|พี่|ครู|อาจารย์|คุณ)$/.test(p);   // คำที่ต้องอยู่ติดกัน
+    if (p && stick) words[words.length - 1] += x; else words.push(x);
+  }
+  const b = best(words); return b.size > a.size * 1.25 ? b.text : a.text;
 }
 // คำในลิงก์ ทำให้สั้นที่สุด
 // อังกฤษกับตัวเลข: ใส่ตรง ๆ เช่น #Happy-New-Year
@@ -134,13 +151,13 @@ function enc(s) {
 }
 function dec(h) {
   if (OLD.test(h)) return h.slice(3).match(/.{4}/g).map(x => String.fromCharCode(parseInt(x, 16))).join("").trim();
-  if (/^#[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(h) && h.length <= 25) return h.slice(1).replace(/-/g, " ");
-  if (!/^#_[0-9A-Za-z]{1,100}$/.test(h)) return "";
+  if (/^#[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(h) && h.length <= MAX + 1) return h.slice(1).replace(/-/g, " ");
+  if (!/^#_[0-9A-Za-z]{1,260}$/.test(h)) return "";
   let n = 0n, b = [], out = "";
   for (const c of h.slice(2)) n = n * 62n + BigInt(ABC.indexOf(c));
   for (; n > 0n; n /= 256n) b.unshift(Number(n % 256n));
   for (let i = 0; i < b.length; i++) out += b[i] === 1 ? String.fromCharCode(((b[++i] || 0) << 8) + (b[++i] || 0)) : String.fromCharCode(b[i] < 128 ? b[i] : b[i] - 128 + 0xE00);
-  return out.slice(0, 24).trim();
+  return out.slice(0, MAX).trim();
 }
 
 // เสียงพลุ เล่นได้หลังแตะจอครั้งแรก (เบราว์เซอร์กำหนดไว้แบบนี้)
@@ -177,22 +194,30 @@ $("snd").onclick = () => {
 };
 showSound();
 
+// iPhone บางเครื่องไม่จัดข้อความกลางกระดาษให้ จึงวาดบนกระดาษกว้าง แล้วหาจุดกลางจากหมึกที่วาดได้จริง
 function makeShape() {
-  const lines = wrap(word).split("\n"), pg = createGraphics(400, 200); shape = [];
-  pg.pixelDensity(1); pg.textAlign(CENTER, CENTER); pg.textStyle(BOLD); pg.textSize(100);
-  const size = min(160, 100 * 350 / max(lines.map(s => pg.textWidth(s))), 150 / lines.length);
-  pg.textSize(size); pg.fill(0);
-  lines.forEach((s, i) => pg.text(s, 200, 100 + (i - (lines.length - 1) / 2) * size * 1.25));
-  pg.loadPixels();
-  for (let y = 0; y < 200; y += 2) for (let x = 0; x < 400; x += 2)
-    if (pg.pixels[4 * (y * 400 + x) + 3] > 128) shape.push([x - 200, y - 100]);
-  pg.remove();
+  const lines = wrap(word).split("\n"), W = 1600, c = document.createElement("canvas"); c.width = W; c.height = 200;
+  const t = c.getContext("2d", { willReadFrequently: true }), pts = []; shape = [];
+  t.font = "bold 100px sans-serif";
+  const size = Math.min(160, 35000 / Math.max(...lines.map(s => t.measureText(s).width || 1)), 150 / lines.length);
+  t.font = "bold " + size + "px sans-serif"; t.textAlign = "center"; t.textBaseline = "middle";
+  let top = 200, bot = 0, wide = 0;
+  lines.forEach((s, i) => {
+    t.clearRect(0, 0, W, 200); t.fillText(s, W / 2, 100 + (i - (lines.length - 1) / 2) * size * 1.25);
+    const d = t.getImageData(0, 0, W, 200).data, ln = []; let a = W, b = 0;
+    for (let y = 0; y < 200; y += 2) for (let x = 0; x < W; x += 2)
+      if (d[4 * (y * W + x) + 3] > 128) { ln.push([x, y]); a = Math.min(a, x); b = Math.max(b, x); top = Math.min(top, y); bot = Math.max(bot, y); }
+    wide = Math.max(wide, b - a); for (const [x, y] of ln) pts.push([x - (a + b) / 2, y]);
+  });
+  const k = Math.min(1, 352 / (wide || 1)), m = (top + bot) / 2;   // กว้างเกินให้ย่อจนพอดีจอ
+  shape = pts.map(([x, y]) => [x * k, (y - m) * k]);
 }
 function boom(x, y, v = 0.9) {
   const k = 0.03 * min(width / 400, 2);
   if (scrollY < height) bang(x, v);   // เลื่อนลงไปอ่านโค้ดแล้ว ไม่ต้องมีเสียง
-  if (dots.length > 4500) dots.splice(0, 1500);
-  for (let i = 0; i < 1500 && shape.length; i++) { const s = random(shape); dots.push({ x, y, vx: k * s[0], vy: k * s[1], c: 0.35 * s[0], age: 0 }); }
+  const n = wrap(word).split("\n").length > 2 ? 2400 : 1500;   // คำยาวใช้จุดมากขึ้นให้อ่านออก
+  if (dots.length > 4500) dots.splice(0, n);
+  for (let i = 0; i < n && shape.length; i++) { const s = random(shape); dots.push({ x, y, vx: k * s[0], vy: k * s[1], c: 0.35 * s[0], age: 0 }); }
   last = millis();
 }
 const mid = v => boom(width / 2, height * 0.45, v);
@@ -212,7 +237,7 @@ function draw() {
   if (!dots.length && millis() - last > 4000 && !matchMedia("(prefers-reduced-motion: reduce)").matches) mid(0.45);
 }
 function sync() {
-  word = $("w").value.trim() || DEF.w; g = +$("g").value; drag = +$("d").value; hue1 = +$("h").value;
+  word = $("w").value.slice(0, MAX).trim() || DEF.w; $("full").hidden = $("w").value.length < MAX; g = +$("g").value; drag = +$("d").value; hue1 = +$("h").value;
   $("vg").textContent = g.toFixed(2); $("vd").textContent = drag.toFixed(2); $("vh").textContent = hue1; $("lk").hidden = true;
   $("code").textContent = $("src").textContent.trim()
     .replace(/let word = ".*?";/, () => "let word = " + JSON.stringify(wrap(word)) + ";")
