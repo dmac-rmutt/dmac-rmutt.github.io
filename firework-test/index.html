@@ -60,14 +60,14 @@ function setup() {
 function makeShape() {
   let lines = word.split("\n"), pg = createGraphics(400, 200);
   pg.pixelDensity(1);
-  pg.textAlign(CENTER, CENTER);
+  pg.textAlign(LEFT, CENTER);
   pg.textStyle(BOLD);
   pg.textSize(100);
   let w = max(lines.map(s => pg.textWidth(s)));
   let size = min(160, 100 * 350 / w, 150 / lines.length);  // ย่อให้พอดีกระดาษ
   pg.textSize(size);
   pg.fill(0);
-  lines.forEach((s, i) => pg.text(s, 200, 100 + (i - (lines.length - 1) / 2) * size * 1.25));
+  lines.forEach((s, i) => pg.text(s, 200 - pg.textWidth(s) / 2, 100 + (i - (lines.length - 1) / 2) * size * 1.25));  // จัดกลางเอง
   pg.loadPixels();
   shape = [];
   for (let y = 0; y < 200; y += 2)
@@ -194,16 +194,23 @@ $("snd").onclick = () => {
 };
 showSound();
 
+// iPhone บางเครื่องไม่จัดข้อความกลางกระดาษให้ จึงวาดบนกระดาษกว้าง แล้วหาจุดกลางจากหมึกที่วาดได้จริง
 function makeShape() {
-  const lines = wrap(word).split("\n"), pg = createGraphics(400, 200); shape = [];
-  pg.pixelDensity(1); pg.textAlign(CENTER, CENTER); pg.textStyle(BOLD); pg.textSize(100);
-  const size = min(160, 100 * 350 / max(lines.map(s => pg.textWidth(s))), 150 / lines.length);
-  pg.textSize(size); pg.fill(0);
-  lines.forEach((s, i) => pg.text(s, 200, 100 + (i - (lines.length - 1) / 2) * size * 1.25));
-  pg.loadPixels();
-  for (let y = 0; y < 200; y += 2) for (let x = 0; x < 400; x += 2)
-    if (pg.pixels[4 * (y * 400 + x) + 3] > 128) shape.push([x - 200, y - 100]);
-  pg.remove();
+  const lines = wrap(word).split("\n"), W = 1600, c = document.createElement("canvas"); c.width = W; c.height = 200;
+  const t = c.getContext("2d", { willReadFrequently: true }), pts = []; shape = [];
+  t.font = "bold 100px sans-serif";
+  const size = Math.min(160, 35000 / Math.max(...lines.map(s => t.measureText(s).width || 1)), 150 / lines.length);
+  t.font = "bold " + size + "px sans-serif"; t.textAlign = "center"; t.textBaseline = "middle";
+  let top = 200, bot = 0, wide = 0;
+  lines.forEach((s, i) => {
+    t.clearRect(0, 0, W, 200); t.fillText(s, W / 2, 100 + (i - (lines.length - 1) / 2) * size * 1.25);
+    const d = t.getImageData(0, 0, W, 200).data, ln = []; let a = W, b = 0;
+    for (let y = 0; y < 200; y += 2) for (let x = 0; x < W; x += 2)
+      if (d[4 * (y * W + x) + 3] > 128) { ln.push([x, y]); a = Math.min(a, x); b = Math.max(b, x); top = Math.min(top, y); bot = Math.max(bot, y); }
+    wide = Math.max(wide, b - a); for (const [x, y] of ln) pts.push([x - (a + b) / 2, y]);
+  });
+  const k = Math.min(1, 352 / (wide || 1)), m = (top + bot) / 2;   // กว้างเกินให้ย่อจนพอดีจอ
+  shape = pts.map(([x, y]) => [x * k, (y - m) * k]);
 }
 function boom(x, y, v = 0.9) {
   const k = 0.03 * min(width / 400, 2);
